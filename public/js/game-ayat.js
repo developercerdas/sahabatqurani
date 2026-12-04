@@ -12,6 +12,11 @@ function shuffleArray(arr) {
   return copy;
 }
 
+function resolveWordAudio(url) {
+  if (!url) return null;
+  return url.startsWith('http') ? url : `https://audio.qurancdn.com/${url}`;
+}
+
 export function startAyatGame({
   pageData,
   level,
@@ -164,9 +169,10 @@ export function startAyatGame({
             const nextToken = sequence[cursor + 1];
             const isEndOfVerse = !nextToken || nextToken.verse_key !== currentToken.verse_key;
             const verseAudio = verseAudioMap.get(currentToken.verse_key);
+            const wordAudio = resolveWordAudio(currentToken.audio_url);
             // Wait 260ms after chime so SFX and Arabic recitation never overlap
             playQuickAudio(
-              isEndOfVerse ? (verseAudio || currentToken.audio_url) : (currentToken.audio_url || verseAudio),
+              isEndOfVerse ? (verseAudio || wordAudio) : (wordAudio || verseAudio),
               260
             );
           }
@@ -208,8 +214,9 @@ export function startAyatGame({
           }
 
           const verseAudio = verseAudioMap.get(currentToken.verse_key);
+          const wordAudio = resolveWordAudio(currentToken.audio_url);
           const correctAudio =
-            wordMistakes >= 2 ? (verseAudio || currentToken.audio_url) : (currentToken.audio_url || verseAudio);
+            wordMistakes >= 2 ? (verseAudio || wordAudio) : (wordAudio || verseAudio);
 
           showFriendlyCoach({
             containerEl: promptEl,

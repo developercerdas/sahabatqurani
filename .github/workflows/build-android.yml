@@ -36,18 +36,18 @@ jobs:
           npm run build-static
           npx cap sync android
 
-      - name: Build Debug APK & Release AAB
+      - name: Build Shrunk APK & Release AAB
         working-directory: android
         run: |
           sed -i 's/\r$//' gradlew
           chmod +x gradlew
-          ./gradlew assembleDebug bundleRelease
+          ./gradlew assemblePreview bundleRelease
 
       - name: Upload APK (untuk instal langsung di HP Android)
         uses: actions/upload-artifact@v7
         with:
           name: Mushaf-Cerdas-APK
-          path: android/app/build/outputs/apk/debug/app-debug.apk
+          path: android/app/build/outputs/apk/preview/app-preview.apk
 
       - name: Upload AAB (untuk Google Play Store)
         uses: actions/upload-artifact@v7

@@ -129,15 +129,13 @@ function run() {
       for (const w of wordRows) {
         if (!lineMap.has(w.line_number)) lineMap.set(w.line_number, []);
         lineMap.get(w.line_number).push({
-          id: w.id,
           verse_key: w.verse_key,
           chapter_id: w.chapter_id,
           verse_number: w.verse_number,
           position: w.position,
           char_type: w.char_type,
           text_uthmani: w.text_uthmani,
-          line_number: w.line_number,
-          audio_url: w.audio_url ? `https://audio.qurancdn.com/${w.audio_url}` : null,
+          audio_url: w.audio_url || null,
         });
       }
 
