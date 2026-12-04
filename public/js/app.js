@@ -1,0 +1,988 @@
+import { api } from './api.js';
+import { isSoundEnabled, setSoundEnabled, setVoiceGender, stopVerseAudio } from './audio.js';
+import { launchConfetti } from './celebration.js';
+import { startAyatGame } from './game-ayat.js';
+import { startArtiGame } from './game-arti.js';
+import { startSambungGame } from './game-sambung.js';
+import { renderBacaMushaf } from './mode-baca.js';
+
+const MUSHAF_THEMES = [
+  { id: 'classic', label: 'Krem Klasik', swatch: '#FCF9F0', minStars: 0 },
+  { id: 'mint', label: 'Mint Sejuk', swatch: '#E7F9EF', minStars: 3 },
+  { id: 'sky', label: 'Langit Cerah', swatch: '#E8F3FE', minStars: 6 },
+  { id: 'blossom', label: 'Pastel Bunga', swatch: '#FDECF2', minStars: 12 },
+];
+
+const SPECIAL_AVATARS = [
+  { avatar: '🌙', minStars: 0 },
+  { avatar: '⭐', minStars: 0 },
+  { avatar: '🕌', minStars: 0 },
+  { avatar: '🐪', minStars: 3 },
+  { avatar: '🦉', minStars: 6 },
+  { avatar: '🏮', minStars: 10 },
+  { avatar: '👑', minStars: 20 },
+];
+
+const MODE_LABELS = {
+  ayat: 'Susun Ayat',
+  sambung: 'Sambung Ayat',
+  arti: 'Susun Arti',
+  baca: 'Baca Mushaf',
+};
+
+const state = {
+  profiles: [],
+  surahs: [],
+  activeProfileId: Number(localStorage.getItem('mushaf_cerdas_profile_id')) || 1,
+  mode: 'ayat', // 'ayat' | 'sambung' | 'arti' | 'baca'
+  level: 1, // 1 | 2
+  catalogTab: 'juz', // 'juz' | 'surah'
+  activeJuz: 30,
+  activePage: null,
+  nextPage: null,
+};
+
+const els = {
+  activeAvatar: document.getElementById('active-avatar'),
+  activeName: document.getElementById('active-name'),
+  totalStars: document.getElementById('total-stars'),
+  giftCount: document.getElementById('gift-count'),
+  soundBtn: document.getElementById('btn-sound'),
+  soundIcon: document.getElementById('sound-icon'),
+
+  streakDays: document.getElementById('streak-days'),
+  todayCount: document.getElementById('today-count'),
+  dailyGoal: document.getElementById('daily-goal'),
+  btnResumeLast: document.getElementById('btn-resume-last'),
+
+  viewHome: document.getElementById('view-home'),
+  viewPages: document.getElementById('view-pages'),
+  viewGame: document.getElementById('view-game'),
+
+  modeCards: document.querySelectorAll('.mode-card'),
+  levelBtns: document.querySelectorAll('.level-btn'),
+  progressLabel: document.getElementById('progress-label'),
+  tabJuz: document.getElementById('tab-juz'),
+  tabSurah: document.getElementById('tab-surah'),
+  juzTabPanel: document.getElementById('juz-tab-panel'),
+  surahTabPanel: document.getElementById('surah-tab-panel'),
+  surahSearchInput: document.getElementById('surah-search-input'),
+  juzGrid: document.getElementById('juz-grid'),
+  surahGrid: document.getElementById('surah-grid'),
+  btnJumpJuz30: document.getElementById('btn-jump-juz30'),
+
+  btnBackJuz: document.getElementById('btn-back-juz'),
+  pagesViewTitle: document.getElementById('pages-view-title'),
+  pagesViewSub: document.getElementById('pages-view-sub'),
+  pagesGrid: document.getElementById('pages-grid'),
+
+  btnBackPages: document.getElementById('btn-back-pages'),
+  btnPrevPage: document.getElementById('btn-prev-page'),
+  btnNextPage: document.getElementById('btn-next-page'),
+  gameSurahTitle: document.getElementById('game-surah-title'),
+  gameSurahArabic: document.getElementById('game-surah-arabic'),
+  gameProgressText: document.getElementById('game-progress-text'),
+  gameProgressFill: document.getElementById('game-progress-fill'),
+  mushafBoard: document.getElementById('mushaf-board'),
+  artiBoard: document.getElementById('arti-board'),
+  sambungBoard: document.getElementById('sambung-board'),
+  bacaBoard: document.getElementById('baca-board'),
+  wordTrayDock: document.getElementById('word-tray-dock'),
+  trayPrompt: document.getElementById('tray-prompt'),
+  wordTiles: document.getElementById('word-tiles'),
+  btnHint: document.getElementById('btn-hint'),
+  hintBadge: document.getElementById('hint-badge'),
+  btnPlayAudio: document.getElementById('btn-play-page-audio'),
+  btnGameLevelToggle: document.getElementById('btn-game-level-toggle'),
+
+  profileDialog: document.getElementById('profile-dialog'),
+  btnProfilePill: document.getElementById('btn-profile-pill'),
+  profilesList: document.getElementById('profiles-list'),
+  genderPickerActive: document.getElementById('gender-picker-active'),
+  themePicker: document.getElementById('theme-picker'),
+  specialAvatars: document.getElementById('special-avatars'),
+  createProfileForm: document.getElementById('create-profile-form'),
+  newProfileName: document.getElementById('new-profile-name'),
+  avatarOpts: document.querySelectorAll('.avatar-opt'),
+  newGenderOpts: document.querySelectorAll('#gender-picker-new .gender-opt'),
+
+  rewardsDialog: document.getElementById('rewards-dialog'),
+  btnRewards: document.getElementById('btn-rewards'),
+  rewardsGrid: document.getElementById('rewards-grid'),
+
+  winDialog: document.getElementById('win-dialog'),
+  winStars: document.getElementById('win-stars'),
+  winSummary: document.getElementById('win-summary'),
+  winCertificate: document.getElementById('win-certificate'),
+  winUnlockedCards: document.getElementById('win-unlocked-cards'),
+  btnWinNext: document.getElementById('btn-win-next'),
+  btnWinReplay: document.getElementById('btn-win-replay'),
+  btnWinList: document.getElementById('btn-win-list'),
+
+  btnSupport: document.getElementById('btn-support'),
+  btnOpenSupportCard: document.getElementById('btn-open-support-card'),
+  supportDialog: document.getElementById('support-dialog'),
+  btnWatchAdSupport: document.getElementById('btn-watch-ad-support'),
+};
+
+function showToast(message) {
+  const existing = document.querySelector('.toast-banner');
+  if (existing) existing.remove();
+  const toast = document.createElement('div');
+  toast.className = 'toast-banner';
+  toast.setAttribute('role', 'status');
+  toast.textContent = message;
+  document.body.appendChild(toast);
+  setTimeout(() => toast.remove(), 3000);
+}
+
+// Adapter iklan untuk integrasi AdMob di build Android (Capacitor)
+window.MushafCerdasAds = window.MushafCerdasAds || {
+  isNativeReady: false,
+  async showRewardedAd() {
+    return false;
+  },
+};
+
+// Modern Web Guidance light-dismiss fallback for browsers without closedBy
+if (!('closedBy' in HTMLDialogElement.prototype)) {
+  const outside = (e, dialog) => {
+    const r = dialog.getBoundingClientRect();
+    return e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom;
+  };
+  for (const dialog of document.querySelectorAll('dialog[closedby="any"]')) {
+    let pressedOutside = false;
+    dialog.addEventListener('pointerdown', (e) => {
+      pressedOutside = outside(e, dialog);
+    });
+    dialog.addEventListener('pointerup', (e) => {
+      if (pressedOutside && outside(e, dialog)) dialog.close();
+    });
+  }
+}
+
+function syncModeAndLevelUI() {
+  for (const c of els.modeCards) c.classList.toggle('active', c.dataset.mode === state.mode);
+  for (const b of els.levelBtns) b.classList.toggle('active', Number(b.dataset.level) === state.level);
+}
+
+function updateUrlHash(hash) {
+  const target = hash.startsWith('#') ? hash : `#${hash}`;
+  if (window.location.hash !== target) {
+    window.history.replaceState(null, '', target);
+  }
+}
+
+function showView(viewName) {
+  stopVerseAudio();
+  els.viewHome.hidden = viewName !== 'home';
+  els.viewPages.hidden = viewName !== 'pages';
+  els.viewGame.hidden = viewName !== 'game';
+  if (viewName === 'home') {
+    updateUrlHash('#home');
+  }
+  window.scrollTo({ top: 0, behavior: 'instant' });
+}
+
+function getActiveProfile() {
+  return (
+    state.profiles.find((p) => p.id === state.activeProfileId) ||
+    state.profiles[0] || {
+      id: 1,
+      name: 'Sahabat Qurani',
+      avatar: '🌙',
+      total_stars: 0,
+      streak_days: 0,
+      today_count: 0,
+      daily_goal: 1,
+      last_page: 1,
+      last_mode: 'ayat',
+    }
+  );
+}
+
+function syncHeaderUI() {
+  const profile = getActiveProfile();
+  state.activeProfileId = profile.id;
+  localStorage.setItem('mushaf_cerdas_profile_id', String(profile.id));
+  document.body.dataset.mushafTheme = profile.mushaf_theme || 'classic';
+  setVoiceGender(profile.gender || 'laki');
+  els.activeAvatar.textContent = profile.avatar;
+  els.activeName.textContent = profile.name;
+  els.totalStars.textContent = String(profile.total_stars || 0);
+
+  els.streakDays.textContent = String(profile.streak_days || 0);
+  els.todayCount.textContent = String(profile.today_count || 0);
+  els.dailyGoal.textContent = String(profile.daily_goal || 1);
+  const lastPage = profile.last_page || 1;
+  const lastModeLabel = MODE_LABELS[profile.last_mode] || 'Susun Ayat';
+  els.btnResumeLast.textContent = `Lanjutkan Hal ${lastPage} (${lastModeLabel}) →`;
+}
+
+async function loadProfiles() {
+  const data = await api('/api/profiles');
+  state.profiles = data.profiles || [];
+  syncHeaderUI();
+  await loadGiftCount();
+}
+
+async function loadGiftCount() {
+  const data = await api(`/api/rewards/${state.activeProfileId}`);
+  const unlocked = (data.cards || []).filter((c) => c.unlocked).length;
+  els.giftCount.textContent = String(unlocked);
+}
+
+async function loadSurahs() {
+  if (state.surahs.length > 0) return;
+  const data = await api('/api/surahs');
+  state.surahs = data.surahs || [];
+  renderSurahGrid('');
+}
+
+const SURAH_ALIASES = {
+  1: 'alfatehah',
+  2: 'albaqoroh',
+  18: 'alkahfi kahfi',
+  36: 'yasin yaasiin',
+  55: 'arrahman rahman',
+  56: 'alwaqiah waqiah',
+  67: 'almulk mulk',
+  78: 'annaba naba amma',
+  87: 'alala',
+  93: 'adduha dhuha',
+  94: 'alinsyirah',
+  97: 'alqadr qodar',
+  112: 'alikhlas ikhlas',
+  113: 'alfalaq falak',
+  114: 'annas nas',
+};
+
+function normalizeSurahQuery(str) {
+  return String(str || '')
+    .toLowerCase()
+    .replace(/[-'’`\s]/g, '');
+}
+
+function renderSurahGrid(query) {
+  const raw = query.trim().toLowerCase();
+  const norm = normalizeSurahQuery(query);
+  const filtered = state.surahs.filter((s) => {
+    if (!norm) return true;
+    const aliasNorm = normalizeSurahQuery(SURAH_ALIASES[s.id] || '');
+    return (
+      normalizeSurahQuery(s.name_simple).includes(norm) ||
+      normalizeSurahQuery(s.name_indonesian).includes(norm) ||
+      aliasNorm.includes(norm) ||
+      s.name_simple.toLowerCase().includes(raw) ||
+      s.name_indonesian.toLowerCase().includes(raw) ||
+      String(s.id) === norm
+    );
+  });
+
+  els.surahGrid.replaceChildren();
+  for (const s of filtered) {
+    const card = document.createElement('button');
+    card.type = 'button';
+    card.className = 'surah-card';
+
+    const left = document.createElement('div');
+    left.className = 'surah-card-left';
+
+    const num = document.createElement('span');
+    num.className = 'surah-num-badge';
+    num.textContent = String(s.id);
+
+    const meta = document.createElement('div');
+    meta.className = 'surah-meta';
+    const title = document.createElement('strong');
+    title.textContent = s.name_simple;
+    const sub = document.createElement('span');
+    sub.textContent = `${s.name_indonesian} · ${s.verses_count} ayat · Hal ${s.page_start}`;
+    meta.appendChild(title);
+    meta.appendChild(sub);
+
+    left.appendChild(num);
+    left.appendChild(meta);
+
+    const arab = document.createElement('span');
+    arab.className = 'surah-arab-title';
+    arab.setAttribute('dir', 'rtl');
+    arab.setAttribute('lang', 'ar');
+    arab.textContent = s.name_arabic;
+
+    card.appendChild(left);
+    card.appendChild(arab);
+
+    card.addEventListener('click', () => openPageGame(s.page_start));
+    els.surahGrid.appendChild(card);
+  }
+}
+
+async function loadJuzGrid() {
+  const modeName = MODE_LABELS[state.mode] || 'Susun Ayat';
+  els.progressLabel.textContent =
+    state.mode === 'baca'
+      ? `Capaian: ${modeName}`
+      : `Capaian: ${modeName} · Tahap ${state.level}`;
+
+  const effectiveLevel = state.mode === 'baca' ? 1 : state.level;
+  const data = await api(
+    `/api/juz?profileId=${state.activeProfileId}&mode=${state.mode}&level=${effectiveLevel}`
+  );
+
+  els.juzGrid.replaceChildren();
+  for (const j of data.juz || []) {
+    const card = document.createElement('button');
+    card.type = 'button';
+    card.className = 'juz-card';
+    card.disabled = !j.available;
+
+    const top = document.createElement('div');
+    top.className = 'juz-card-top';
+
+    const num = document.createElement('span');
+    num.className = 'juz-num';
+    num.textContent = `Juz ${j.juz_number}`;
+
+    const stars = document.createElement('span');
+    stars.className = 'juz-stars';
+    stars.textContent = `⭐ ${j.stars}`;
+
+    top.appendChild(num);
+    top.appendChild(stars);
+
+    const sub = document.createElement('div');
+    sub.className = 'juz-sub';
+    sub.textContent = j.subtitle;
+
+    const progRow = document.createElement('div');
+    progRow.className = 'juz-prog-row';
+
+    const bar = document.createElement('div');
+    bar.className = 'mini-bar';
+    const fill = document.createElement('span');
+    const pct = j.total_pages ? Math.round((j.completed_pages / j.total_pages) * 100) : 0;
+    fill.style.width = `${pct}%`;
+    bar.appendChild(fill);
+
+    const count = document.createElement('span');
+    count.textContent = `${j.completed_pages}/${j.total_pages} hal`;
+
+    progRow.appendChild(bar);
+    progRow.appendChild(count);
+
+    card.appendChild(top);
+    card.appendChild(sub);
+    card.appendChild(progRow);
+
+    card.addEventListener('click', () => openJuzPages(j.juz_number));
+    els.juzGrid.appendChild(card);
+  }
+}
+
+async function openJuzPages(juzNumber) {
+  state.activeJuz = juzNumber;
+  const modeName = MODE_LABELS[state.mode] || 'Susun Ayat';
+  els.pagesViewTitle.textContent = `Juz ${juzNumber}`;
+  els.pagesViewSub.textContent =
+    state.mode === 'baca' ? modeName : `${modeName} · Tahap ${state.level}`;
+
+  const effectiveLevel = state.mode === 'baca' ? 1 : state.level;
+  const data = await api(
+    `/api/juz/${juzNumber}/pages?profileId=${state.activeProfileId}&mode=${state.mode}&level=${effectiveLevel}`
+  );
+
+  els.pagesGrid.replaceChildren();
+  for (const p of data.pages || []) {
+    const card = document.createElement('button');
+    card.type = 'button';
+    card.className = `page-card${p.completed ? ' done' : ''}`;
+
+    const head = document.createElement('div');
+    head.className = 'page-card-head';
+
+    const badge = document.createElement('span');
+    badge.className = 'page-badge';
+    badge.textContent = `Hal ${p.page_number}`;
+
+    const stars = document.createElement('span');
+    stars.className = 'page-stars';
+    stars.textContent = p.stars > 0 ? '⭐'.repeat(p.stars) + '☆'.repeat(3 - p.stars) : '☆☆☆';
+
+    head.appendChild(badge);
+    head.appendChild(stars);
+
+    const surah = document.createElement('div');
+    surah.className = 'page-surah';
+    surah.textContent = p.surah_names || p.primary_surah?.name_simple || `Halaman ${p.page_number}`;
+
+    const range = document.createElement('div');
+    range.className = 'page-range';
+    range.textContent = `Ayat ${p.verse_range}`;
+
+    card.appendChild(head);
+    card.appendChild(surah);
+    card.appendChild(range);
+
+    card.addEventListener('click', () => openPageGame(p.page_number));
+    els.pagesGrid.appendChild(card);
+  }
+
+  updateUrlHash(`#juz/${juzNumber}/${state.mode}/${state.level}`);
+  showView('pages');
+}
+
+function setActiveBoard(mode) {
+  els.viewGame.classList.toggle('mode-arti', mode === 'arti');
+  els.mushafBoard.hidden = mode !== 'ayat';
+  els.artiBoard.hidden = mode !== 'arti';
+  els.sambungBoard.hidden = mode !== 'sambung';
+  els.bacaBoard.hidden = mode !== 'baca';
+
+  els.wordTrayDock.hidden = mode === 'baca' || mode === 'sambung';
+  els.wordTiles.hidden = mode === 'sambung';
+  if (mode === 'sambung' || mode === 'baca') {
+    els.wordTiles.replaceChildren();
+  }
+  els.btnGameLevelToggle.hidden = mode === 'baca';
+}
+
+async function openPageGame(pageNumber) {
+  try {
+    state.activePage = pageNumber;
+    const pageData = await api(`/api/pages/${pageNumber}`);
+    state.activeJuz = pageData.juz_number;
+    state.nextPage = pageData.next_page;
+    state.prevPage = pageData.prev_page;
+
+    els.btnPrevPage.disabled = !pageData.prev_page;
+    els.btnPrevPage.textContent = pageData.prev_page ? `‹ Hal ${pageData.prev_page}` : '‹ Awal';
+    els.btnNextPage.disabled = !pageData.next_page;
+    els.btnNextPage.textContent = pageData.next_page ? `Lanjut Hal ${pageData.next_page} →` : 'Selesai';
+
+    // Record bookmark silently
+    api('/api/activity/bookmark', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        profileId: state.activeProfileId,
+        pageNumber,
+        mode: state.mode,
+        markRead: false,
+      }),
+    }).catch(() => {});
+
+    const surahName = pageData.primary_surah?.name_simple || `Halaman ${pageNumber}`;
+    els.gameSurahTitle.textContent = `${surahName} · hal ${pageNumber}`;
+    els.gameSurahArabic.textContent = pageData.primary_surah?.name_arabic || '';
+    els.btnGameLevelToggle.textContent =
+      state.level === 2 ? 'Tahap 2: Kosong' : 'Tahap 1: Bayangan';
+
+    const onComplete = async ({ stars, mistakes, hintsUsed }) => {
+      const saved = await api('/api/progress', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          profileId: state.activeProfileId,
+          mode: state.mode,
+          level: state.level,
+          pageNumber,
+          stars,
+          mistakes,
+          hintsUsed,
+        }),
+      });
+
+      await loadProfiles();
+      const activeProfile = getActiveProfile();
+      els.winStars.textContent = '⭐'.repeat(stars) + '☆'.repeat(3 - stars);
+      els.winSummary.textContent = `Halaman ${pageNumber} selesai (${mistakes} salah, ${hintsUsed} bantuan). Total bintangmu: ${saved.total_stars} ⭐`;
+
+      // Show mini appreciation certificate
+      els.winCertificate.hidden = false;
+      els.winCertificate.replaceChildren();
+      const certTitle = document.createElement('strong');
+      certTitle.textContent = `🏆 Sertifikat Apresiasi · ${activeProfile.name}`;
+      const certBody = document.createElement('span');
+      certBody.textContent = `Telah menuntaskan ${surahName} (Halaman ${pageNumber}) pada ${MODE_LABELS[state.mode] || 'Latihan'}!`;
+      els.winCertificate.appendChild(certTitle);
+      els.winCertificate.appendChild(certBody);
+
+      if (saved.newly_unlocked_cards?.length) {
+        els.winUnlockedCards.hidden = false;
+        els.winUnlockedCards.textContent = `🎁 Kartu Hadiah Baru Terbuka: ${saved.newly_unlocked_cards
+          .map((c) => `${c.icon} ${c.title}`)
+          .join(', ')}`;
+      } else {
+        els.winUnlockedCards.hidden = true;
+      }
+
+      els.btnWinNext.hidden = !state.nextPage;
+      els.winDialog.showModal();
+      launchConfetti(els.winDialog);
+    };
+
+    setActiveBoard(state.mode);
+
+    if (state.mode === 'ayat') {
+      startAyatGame({
+        pageData,
+        level: state.level,
+        boardEl: els.mushafBoard,
+        trayEl: els.wordTiles,
+        promptEl: els.trayPrompt,
+        progressTextEl: els.gameProgressText,
+        progressFillEl: els.gameProgressFill,
+        hintBtnEl: els.btnHint,
+        hintBadgeEl: els.hintBadge,
+        murottalBtnEl: els.btnPlayAudio,
+        onComplete,
+      });
+    } else if (state.mode === 'arti') {
+      startArtiGame({
+        pageData,
+        level: state.level,
+        boardEl: els.artiBoard,
+        trayEl: els.wordTiles,
+        promptEl: els.trayPrompt,
+        progressTextEl: els.gameProgressText,
+        progressFillEl: els.gameProgressFill,
+        hintBtnEl: els.btnHint,
+        hintBadgeEl: els.hintBadge,
+        murottalBtnEl: els.btnPlayAudio,
+        onComplete,
+      });
+    } else if (state.mode === 'sambung') {
+      els.trayPrompt.textContent = 'Butuh bantuan? Hapus 2 opsi yang salah';
+      startSambungGame({
+        pageData,
+        level: state.level,
+        boardEl: els.sambungBoard,
+        progressTextEl: els.gameProgressText,
+        progressFillEl: els.gameProgressFill,
+        hintBtnEl: els.btnHint,
+        hintBadgeEl: els.hintBadge,
+        murottalBtnEl: els.btnPlayAudio,
+        onComplete,
+      });
+    } else {
+      renderBacaMushaf({
+        pageData,
+        boardEl: els.bacaBoard,
+        progressTextEl: els.gameProgressText,
+        progressFillEl: els.gameProgressFill,
+        murottalBtnEl: els.btnPlayAudio,
+        onNavigatePage: (targetPage) => openPageGame(targetPage),
+        onMarkRead: async () => {
+          await api('/api/activity/bookmark', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              profileId: state.activeProfileId,
+              pageNumber,
+              mode: 'baca',
+              markRead: true,
+            }),
+          });
+          await loadProfiles();
+          showToast(`Halaman ${pageNumber} ditandai selesai dibaca!`);
+        },
+        onTestMemory: () => {
+          state.mode = 'ayat';
+          for (const c of els.modeCards) c.classList.toggle('active', c.dataset.mode === 'ayat');
+          openPageGame(pageNumber);
+        },
+      });
+    }
+
+    updateUrlHash(`#game/${state.mode}/${state.level}/${pageNumber}`);
+    showView('game');
+  } catch (err) {
+    showToast(err.message || 'Gagal memuat halaman');
+  }
+}
+
+function renderProfilesDialog() {
+  els.profilesList.replaceChildren();
+  for (const p of state.profiles) {
+    const row = document.createElement('div');
+    row.className = `profile-row${p.id === state.activeProfileId ? ' active' : ''}`;
+
+    const selectBtn = document.createElement('button');
+    selectBtn.type = 'button';
+    selectBtn.className = 'profile-select-btn';
+
+    const avatar = document.createElement('span');
+    avatar.className = 'avatar-badge';
+    avatar.textContent = p.avatar;
+
+    const info = document.createElement('div');
+    const name = document.createElement('strong');
+    const genderBadge = p.gender === 'perempuan' ? '👧' : '👦';
+    name.textContent = `${p.name} ${genderBadge}`;
+    const stats = document.createElement('span');
+    stats.textContent = `⭐ ${p.total_stars || 0} · 🔥 ${p.streak_days || 0} hari · ${p.completed_levels || 0} halaman`;
+    info.appendChild(name);
+    info.appendChild(stats);
+
+    selectBtn.appendChild(avatar);
+    selectBtn.appendChild(info);
+    selectBtn.addEventListener('click', async () => {
+      state.activeProfileId = p.id;
+      syncHeaderUI();
+      await loadGiftCount();
+      await loadJuzGrid();
+      els.profileDialog.close();
+      if (!els.viewPages.hidden) await openJuzPages(state.activeJuz);
+    });
+
+    row.appendChild(selectBtn);
+
+    if (state.profiles.length > 1) {
+      const delBtn = document.createElement('button');
+      delBtn.type = 'button';
+      delBtn.className = 'profile-del-btn';
+      delBtn.textContent = 'Hapus';
+      delBtn.addEventListener('click', async () => {
+        await api(`/api/profiles/${p.id}`, { method: 'DELETE' });
+        await loadProfiles();
+        renderProfilesDialog();
+        await loadJuzGrid();
+      });
+      row.appendChild(delBtn);
+    }
+
+    els.profilesList.appendChild(row);
+  }
+
+  // Render Gender Voice, Mushaf Paper Themes & Special Unlockable Avatars for active profile
+  const activeProfile = getActiveProfile();
+  const stars = activeProfile.total_stars || 0;
+  const activeGender = activeProfile.gender === 'perempuan' ? 'perempuan' : 'laki';
+
+  els.genderPickerActive.replaceChildren();
+  for (const g of [
+    { id: 'laki', label: '👦 Laki-laki' },
+    { id: 'perempuan', label: '👧 Perempuan' },
+  ]) {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = `gender-opt${activeGender === g.id ? ' selected' : ''}`;
+    btn.textContent = g.label;
+    btn.addEventListener('click', async () => {
+      await api(`/api/profiles/${activeProfile.id}/preferences`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ gender: g.id }),
+      });
+      await loadProfiles();
+      renderProfilesDialog();
+      showToast(`Suara panduan disetel ke ${g.label}`);
+    });
+    els.genderPickerActive.appendChild(btn);
+  }
+
+  els.themePicker.replaceChildren();
+  for (const t of MUSHAF_THEMES) {
+    const unlocked = stars >= t.minStars;
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = `theme-chip${(activeProfile.mushaf_theme || 'classic') === t.id ? ' active' : ''}`;
+    btn.disabled = !unlocked;
+
+    const swatch = document.createElement('span');
+    swatch.className = 'theme-swatch';
+    swatch.style.background = t.swatch;
+
+    const label = document.createElement('span');
+    label.textContent = unlocked ? t.label : `🔒 ${t.label} (${t.minStars}⭐)`;
+
+    btn.appendChild(swatch);
+    btn.appendChild(label);
+    btn.addEventListener('click', async () => {
+      await api(`/api/profiles/${activeProfile.id}/preferences`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ mushafTheme: t.id }),
+      });
+      await loadProfiles();
+      renderProfilesDialog();
+      showToast(`Tema kertas "${t.label}" diterapkan!`);
+    });
+    els.themePicker.appendChild(btn);
+  }
+
+  els.specialAvatars.replaceChildren();
+  for (const item of SPECIAL_AVATARS) {
+    const unlocked = stars >= item.minStars;
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = `avatar-opt${activeProfile.avatar === item.avatar ? ' selected' : ''}`;
+    btn.disabled = !unlocked;
+    btn.textContent = unlocked ? item.avatar : '🔒';
+    btn.title = unlocked ? `Pakai avatar ${item.avatar}` : `Terbuka di ${item.minStars} bintang`;
+    btn.addEventListener('click', async () => {
+      await api(`/api/profiles/${activeProfile.id}/preferences`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ avatar: item.avatar }),
+      });
+      await loadProfiles();
+      renderProfilesDialog();
+    });
+    els.specialAvatars.appendChild(btn);
+  }
+}
+
+async function openRewardsDialog() {
+  const data = await api(`/api/rewards/${state.activeProfileId}`);
+  els.rewardsGrid.replaceChildren();
+
+  for (const card of data.cards || []) {
+    const item = document.createElement('article');
+    item.className = `reward-card${card.unlocked ? ' unlocked' : ''}`;
+
+    const icon = document.createElement('div');
+    icon.className = 'reward-icon';
+    icon.textContent = card.unlocked ? card.icon : '🔒';
+
+    const title = document.createElement('h3');
+    title.textContent = card.title;
+
+    const sub = document.createElement('p');
+    sub.textContent = card.subtitle;
+
+    item.appendChild(icon);
+    item.appendChild(title);
+    item.appendChild(sub);
+
+    if (card.unlocked) {
+      if (card.fact) {
+        const fact = document.createElement('p');
+        fact.className = 'reward-fact';
+        fact.textContent = card.fact;
+        item.appendChild(fact);
+      }
+      const wisdom = document.createElement('p');
+      wisdom.className = 'reward-wisdom';
+      wisdom.textContent = `“${card.wisdom}”`;
+      item.appendChild(wisdom);
+    }
+
+    els.rewardsGrid.appendChild(item);
+  }
+
+  els.rewardsDialog.showModal();
+}
+
+// Event Listeners
+for (const card of els.modeCards) {
+  card.addEventListener('click', async () => {
+    const nextMode = card.dataset.mode;
+    state.mode = MODE_LABELS[nextMode] ? nextMode : 'ayat';
+    for (const c of els.modeCards) c.classList.toggle('active', c === card);
+    await loadJuzGrid();
+  });
+}
+
+for (const btn of els.levelBtns) {
+  btn.addEventListener('click', async () => {
+    state.level = Number(btn.dataset.level) === 2 ? 2 : 1;
+    for (const b of els.levelBtns) b.classList.toggle('active', b === btn);
+    await loadJuzGrid();
+  });
+}
+
+els.tabJuz.addEventListener('click', () => {
+  state.catalogTab = 'juz';
+  els.tabJuz.classList.add('active');
+  els.tabJuz.setAttribute('aria-selected', 'true');
+  els.tabSurah.classList.remove('active');
+  els.tabSurah.setAttribute('aria-selected', 'false');
+  els.juzTabPanel.hidden = false;
+  els.surahTabPanel.hidden = true;
+});
+
+els.tabSurah.addEventListener('click', async () => {
+  state.catalogTab = 'surah';
+  els.tabSurah.classList.add('active');
+  els.tabSurah.setAttribute('aria-selected', 'true');
+  els.tabJuz.classList.remove('active');
+  els.tabJuz.setAttribute('aria-selected', 'false');
+  els.juzTabPanel.hidden = true;
+  els.surahTabPanel.hidden = false;
+  await loadSurahs();
+});
+
+els.surahSearchInput.addEventListener('input', (e) => {
+  renderSurahGrid(e.target.value);
+});
+
+els.btnResumeLast.addEventListener('click', () => {
+  const profile = getActiveProfile();
+  const mode = MODE_LABELS[profile.last_mode] ? profile.last_mode : 'ayat';
+  state.mode = mode;
+  for (const c of els.modeCards) c.classList.toggle('active', c.dataset.mode === mode);
+  openPageGame(profile.last_page || 1);
+});
+
+els.btnJumpJuz30.addEventListener('click', () => openJuzPages(30));
+
+els.btnBackJuz.addEventListener('click', async () => {
+  showView('home');
+  await loadProfiles();
+  await loadJuzGrid();
+});
+
+els.btnBackPages.addEventListener('click', () => openJuzPages(state.activeJuz));
+
+els.btnPrevPage.addEventListener('click', () => {
+  if (state.prevPage) openPageGame(state.prevPage);
+});
+
+els.btnNextPage.addEventListener('click', () => {
+  if (state.nextPage) openPageGame(state.nextPage);
+});
+
+els.soundBtn.addEventListener('click', () => {
+  const next = !isSoundEnabled();
+  setSoundEnabled(next);
+  els.soundBtn.setAttribute('aria-pressed', String(next));
+  els.soundIcon.textContent = next ? '🔊' : '🔇';
+});
+
+els.btnProfilePill.addEventListener('click', () => {
+  renderProfilesDialog();
+  els.profileDialog.showModal();
+});
+
+let selectedAvatar = '🌙';
+for (const opt of els.avatarOpts) {
+  opt.addEventListener('click', () => {
+    selectedAvatar = opt.dataset.avatar || '🌙';
+    for (const o of els.avatarOpts) o.classList.toggle('selected', o === opt);
+  });
+}
+
+let selectedGender = 'laki';
+for (const opt of els.newGenderOpts) {
+  opt.addEventListener('click', () => {
+    selectedGender = opt.dataset.gender === 'perempuan' ? 'perempuan' : 'laki';
+    for (const o of els.newGenderOpts) o.classList.toggle('selected', o === opt);
+  });
+}
+
+els.createProfileForm.addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const name = els.newProfileName.value.trim();
+  if (!name) return;
+  const submitBtn = els.createProfileForm.querySelector('button[type="submit"]');
+  if (submitBtn) submitBtn.disabled = true;
+  try {
+    const created = await api('/api/profiles', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ name, avatar: selectedAvatar, gender: selectedGender }),
+    });
+    els.newProfileName.value = '';
+    state.activeProfileId = created.profile.id;
+    await loadProfiles();
+    renderProfilesDialog();
+    await loadJuzGrid();
+  } catch (err) {
+    showToast(err.message || 'Gagal membuat profil');
+  } finally {
+    if (submitBtn) submitBtn.disabled = false;
+  }
+});
+
+els.btnRewards.addEventListener('click', openRewardsDialog);
+
+const openSupportModal = () => els.supportDialog.showModal();
+els.btnSupport.addEventListener('click', openSupportModal);
+els.btnOpenSupportCard.addEventListener('click', openSupportModal);
+
+els.btnWatchAdSupport.addEventListener('click', async () => {
+  if (window.MushafCerdasAds?.isNativeReady) {
+    const shown = await window.MushafCerdasAds.showRewardedAd();
+    if (shown) showToast('Jazakumullahu khairan atas dukungannya!');
+  } else {
+    showToast('Iklan dukungan aktif otomatis pada aplikasi Android.');
+  }
+});
+
+els.btnGameLevelToggle.addEventListener('click', async () => {
+  state.level = state.level === 1 ? 2 : 1;
+  for (const b of els.levelBtns) b.classList.toggle('active', Number(b.dataset.level) === state.level);
+  if (state.activePage) {
+    await openPageGame(state.activePage);
+  }
+});
+
+els.btnWinNext.addEventListener('click', () => {
+  els.winDialog.close();
+  if (state.nextPage) openPageGame(state.nextPage);
+});
+
+els.btnWinReplay.addEventListener('click', () => {
+  els.winDialog.close();
+  if (state.activePage) openPageGame(state.activePage);
+});
+
+els.btnWinList.addEventListener('click', () => {
+  els.winDialog.close();
+  openJuzPages(state.activeJuz);
+});
+
+async function restoreFromHash() {
+  const raw = window.location.hash.replace(/^#/, '');
+  const parts = raw.split('/').filter(Boolean);
+
+  if (parts[0] === 'game' && parts.length >= 4) {
+    const mode = MODE_LABELS[parts[1]] ? parts[1] : 'ayat';
+    const level = Number(parts[2]) === 2 ? 2 : 1;
+    const page = Number(parts[3]);
+    if (Number.isInteger(page) && page >= 1 && page <= 604) {
+      state.mode = mode;
+      state.level = level;
+      syncModeAndLevelUI();
+      await openPageGame(page);
+      return true;
+    }
+  }
+
+  if (parts[0] === 'juz' && parts.length >= 2) {
+    const juz = Number(parts[1]);
+    const mode = MODE_LABELS[parts[2]] ? parts[2] : state.mode;
+    const level = Number(parts[3]) === 2 ? 2 : 1;
+    if (Number.isInteger(juz) && juz >= 1 && juz <= 30) {
+      state.mode = mode;
+      state.level = level;
+      syncModeAndLevelUI();
+      await openJuzPages(juz);
+      return true;
+    }
+  }
+
+  return false;
+}
+
+window.addEventListener('hashchange', () => {
+  restoreFromHash().then((handled) => {
+    if (!handled) {
+      showView('home');
+      loadJuzGrid();
+    }
+  });
+});
+
+// Boot
+async function init() {
+  await loadProfiles();
+  await loadJuzGrid();
+  await restoreFromHash();
+}
+
+init().catch((err) => {
+  console.error(err);
+});

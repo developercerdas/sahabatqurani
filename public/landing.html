@@ -1,0 +1,403 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Developer Cerdas · Mushaf Cerdas 30 Juz</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Amiri+Quran&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #F5F2EA;
+      --surface: #FFFFFF;
+      --soft: #FAF8F2;
+      --emerald: #0E4D37;
+      --emerald-mid: #146A4B;
+      --emerald-dark: #093727;
+      --emerald-soft: #E8F4EE;
+      --gold: #C8962E;
+      --gold-bright: #E5B94C;
+      --ink: #1E2421;
+      --muted: #5F6863;
+      --border: #E2DDD0;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+      font-size: 16px;
+      line-height: 1.7;
+      background: var(--bg);
+      color: var(--ink);
+      min-block-size: 100dvh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .nav-bar {
+      position: sticky;
+      inset-block-start: 0;
+      z-index: 20;
+      background: linear-gradient(135deg, var(--emerald-dark) 0%, var(--emerald) 100%);
+      border-block-end: 3px solid var(--gold);
+      padding: 12px 20px;
+      color: #fff;
+    }
+
+    .nav-inner {
+      max-inline-size: 980px;
+      margin-inline: auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      text-decoration: none;
+      color: #fff;
+    }
+
+    .brand strong {
+      display: block;
+      font-size: 1.05rem;
+      font-weight: 800;
+      line-height: 1.15;
+    }
+
+    .brand span {
+      display: block;
+      font-size: 0.74rem;
+      color: #F4DC9A;
+      font-weight: 600;
+    }
+
+    .nav-cta {
+      background: var(--gold-bright);
+      color: #2A1F03;
+      text-decoration: none;
+      font-weight: 800;
+      font-size: 0.9rem;
+      padding: 9px 18px;
+      border-radius: 999px;
+    }
+
+    .wrap {
+      max-inline-size: 980px;
+      margin-inline: auto;
+      padding: 0 20px;
+    }
+
+    .hero {
+      padding: 46px 0 38px;
+    }
+
+    .hero-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
+      gap: 28px;
+      align-items: center;
+    }
+
+    .eyebrow {
+      margin: 0 0 8px;
+      font-size: 0.78rem;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      color: var(--gold);
+    }
+
+    h1 {
+      margin: 0 0 14px;
+      font-size: clamp(28px, 5vw, 40px);
+      font-weight: 800;
+      line-height: 1.2;
+      color: var(--emerald-dark);
+    }
+
+    h2 {
+      margin: 0 0 14px;
+      font-size: clamp(22px, 4vw, 28px);
+      font-weight: 800;
+      color: var(--emerald-dark);
+    }
+
+    .lead {
+      color: var(--muted);
+      margin: 0 0 22px;
+    }
+
+    .btn-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .btn-primary {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      background: var(--emerald);
+      color: #fff;
+      text-decoration: none;
+      font-weight: 800;
+      padding: 13px 24px;
+      border-radius: 999px;
+    }
+
+    .btn-outline {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      background: var(--surface);
+      color: var(--emerald);
+      border: 1.5px solid var(--emerald);
+      text-decoration: none;
+      font-weight: 800;
+      padding: 12px 22px;
+      border-radius: 999px;
+    }
+
+    .mushaf-preview-card {
+      background: #FCF9F0;
+      border: 2px solid #DDD0B3;
+      box-shadow: inset 0 0 0 4px #FFFDF8, 0 14px 32px rgba(14, 77, 55, 0.12);
+      border-radius: 22px;
+      padding: 24px;
+      text-align: center;
+    }
+
+    .arabic-sample {
+      font-family: 'Amiri Quran', serif;
+      font-size: 1.85rem;
+      color: var(--emerald-dark);
+      line-height: 2;
+      margin: 8px 0;
+    }
+
+    .pill-row {
+      display: flex;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-block-start: 12px;
+    }
+
+    .pill {
+      background: var(--emerald-soft);
+      color: var(--emerald);
+      font-weight: 700;
+      font-size: 0.8rem;
+      padding: 4px 12px;
+      border-radius: 999px;
+    }
+
+    .band {
+      padding: 40px 0;
+    }
+
+    .band-white {
+      background: var(--surface);
+      border-block: 1px solid var(--border);
+    }
+
+    .features-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 16px;
+      margin-block-start: 18px;
+    }
+
+    .feature-card {
+      background: var(--soft);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 20px;
+    }
+
+    .feature-card h3 {
+      margin: 0 0 6px;
+      font-size: 1.05rem;
+      color: var(--emerald-dark);
+    }
+
+    .feature-card p {
+      margin: 0;
+      font-size: 0.92rem;
+      color: var(--muted);
+    }
+
+    .faq details {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 15px 18px;
+      margin-block-end: 10px;
+    }
+
+    .faq summary {
+      list-style: none;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 700;
+      color: var(--emerald-dark);
+      cursor: pointer;
+    }
+
+    .faq summary::before {
+      content: "+";
+      color: var(--gold);
+      font-weight: 800;
+      font-size: 1.25rem;
+      line-height: 1;
+    }
+
+    .faq details[open] > summary::before {
+      content: "–";
+    }
+
+    .faq details p {
+      margin: 10px 0 0;
+      color: var(--muted);
+      font-size: 0.94rem;
+    }
+
+    .privacy-box {
+      background: var(--emerald-soft);
+      border: 1px solid #C2DEC9;
+      border-radius: 18px;
+      padding: 20px 22px;
+    }
+
+    .privacy-box p {
+      margin: 0;
+      font-size: 0.93rem;
+      color: var(--ink);
+    }
+
+    footer {
+      margin-block-start: auto;
+      background: var(--emerald-dark);
+      color: #E7F0EB;
+      text-align: center;
+      padding: 16px 20px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      border-block-start: 2px solid var(--gold);
+    }
+  </style>
+</head>
+<body>
+  <header class="nav-bar">
+    <div class="nav-inner">
+      <a href="./" class="brand">
+        <span aria-hidden="true" style="font-size: 1.4rem;">🕌</span>
+        <span>
+          <strong>Developer Cerdas</strong>
+          <span>Mushaf Cerdas · 30 Juz</span>
+        </span>
+      </a>
+      <a href="./" class="nav-cta">Buka Aplikasi →</a>
+    </div>
+  </header>
+
+  <main>
+    <section class="hero">
+      <div class="wrap hero-grid">
+        <div>
+          <p class="eyebrow">APLIKASI MUROJAAH & HAFALAN AL-QUR'AN</p>
+          <h1>Latih Hafalan 30 Juz Nyaman Mengikuti Mushaf Madinah.</h1>
+          <p class="lead">
+            Mushaf Cerdas membantu anak, pelajar, dan keluarga menguji serta menjaga hafalan Al-Qur'an 604 halaman melalui mode susun kata Arab berharakat dan susun arti Bahasa Indonesia.
+          </p>
+          <div class="btn-row">
+            <a href="./" class="btn-primary">Mulai Belajar Sekarang</a>
+            <a href="#fitur" class="btn-outline">Lihat Fitur</a>
+          </div>
+        </div>
+
+        <div class="mushaf-preview-card" aria-hidden="true">
+          <p class="eyebrow">PRATINJAU MUSHAF MADINAH</p>
+          <div class="arabic-sample" dir="rtl" lang="ar">بِسْمِ ٱللَّهِ ٱلرَّحْمَـٰنِ ٱلرَّحِيمِ</div>
+          <p style="margin: 0; color: var(--muted); font-size: 0.9rem;">
+            Tahap Bayangan (Pemula) &amp; Tahap Kosong (Hafalan Penuh)
+          </p>
+          <div class="pill-row">
+            <span class="pill">30 Juz · 604 Halaman</span>
+            <span class="pill">Banyak Profil</span>
+            <span class="pill">Murottal Ayat</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="fitur" class="band band-white">
+      <div class="wrap">
+        <h2>Dirancang Khusus untuk Kenyamanan Membaca</h2>
+        <div class="features-grid">
+          <article class="feature-card">
+            <h3>1. Susun Ayat Mushaf</h3>
+            <p>Tampilan kertas krem hangat yang nyaman di mata dengan penomoran ayat dan tata letak baris mengikuti standar Mushaf Madinah.</p>
+          </article>
+          <article class="feature-card">
+            <h3>2. Susun Arti Ayat</h3>
+            <p>Menguatkan pemahaman makna ayat dengan menyusun potongan terjemahan Bahasa Indonesia Kemenag secara berurutan.</p>
+          </article>
+          <article class="feature-card">
+            <h3>3. Dua Tahap Bertahap</h3>
+            <p>Tahap 1 menyediakan bayangan huruf tipis sebagai panduan awal; Tahap 2 mengosongkan kata untuk menguji hafalan penuh.</p>
+          </article>
+          <article class="feature-card">
+            <h3>4. Banyak Profil &amp; Kartu Motivasi</h3>
+            <p>Setiap anggota keluarga memiliki profil, catatan bintang, dan koleksi kartu motivasi tersendiri yang tersimpan aman.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section class="band faq">
+      <div class="wrap" aria-labelledby="faq-heading">
+        <h2 id="faq-heading">Pertanyaan Umum</h2>
+
+        <details>
+          <summary>Siapa saja yang cocok menggunakan Mushaf Cerdas?</summary>
+          <p>Cocok untuk anak usia 7 tahun ke atas yang sudah mengenal huruf hijaiyah, santri, maupun orang dewasa yang ingin menjaga murojaah 30 Juz setiap hari.</p>
+        </details>
+
+        <details>
+          <summary>Bagaimana perbedaan Tahap 1 dan Tahap 2?</summary>
+          <p>Tahap 1 menampilkan bayangan huruf samar untuk latihan awal, sedangkan Tahap 2 menyembunyikan teks sepenuhnya sampai Anda mengetuk kata yang benar.</p>
+        </details>
+
+        <details>
+          <summary>Apakah iklan mengganggu saat sedang membaca Al-Qur'an?</summary>
+          <p>Tidak. Area mushaf dan halaman belajar dijaga bersih tanpa iklan layar penuh yang mengganggu. Dukungan iklan sukarela hanya tersedia di menu dukungan pada beranda.</p>
+        </details>
+      </div>
+    </section>
+
+    <section id="privasi" class="band band-white">
+      <div class="wrap">
+        <div class="privacy-box">
+          <h2 style="margin-bottom: 8px;">Kebijakan Privasi Singkat</h2>
+          <p>
+            Mushaf Cerdas menyimpan nama profil pilihan dan progres belajar secara lokal di perangkat/server lokal tanpa mengumpulkan data pribadi sensitif. Dikembangkan oleh <strong>Developer Cerdas | CV. Istana Barcode Computer</strong>.
+          </p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    Oleh Developer Cerdas | CV. Istana Barcode Computer
+  </footer>
+</body>
+</html>

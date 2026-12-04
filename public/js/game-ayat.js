@@ -1,0 +1,268 @@
+import { playSfx, playQuickAudio, speakCorrection, toggleVerseAudio, stopVerseAudio } from './audio.js';
+import { showFriendlyCoach } from './coach.js';
+
+const BASMALAH_TEXT = 'بِسْمِ ٱللَّهِ ٱلرَّحْمَـٰنِ ٱلرَّحِيمِ';
+
+function shuffleArray(arr) {
+  const copy = [...arr];
+  for (let i = copy.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [copy[i], copy[j]] = [copy[j], copy[i]];
+  }
+  return copy;
+}
+
+export function startAyatGame({
+  pageData,
+  level,
+  boardEl,
+  trayEl,
+  promptEl,
+  progressTextEl,
+  progressFillEl,
+  hintBtnEl,
+  hintBadgeEl,
+  murottalBtnEl,
+  onComplete,
+}) {
+  stopVerseAudio();
+  boardEl.replaceChildren();
+  trayEl.replaceChildren();
+
+  const sequence = [];
+  const slotEls = new Map();
+  const surahMap = new Map((pageData.surahs || []).map((s) => [s.id, s]));
+  const verseAudioMap = new Map((pageData.verses || []).map((v) => [v.verse_key, v.audio_url]));
+
+  const renderedSurahHeaders = new Set();
+
+  for (const line of pageData.lines || []) {
+    // Check if any token in this line starts verse 1 of a surah
+    for (const token of line.tokens) {
+      if (
+        token.char_type === 'word' &&
+        token.verse_number === 1 &&
+        token.position === 1 &&
+        !renderedSurahHeaders.has(token.chapter_id)
+      ) {
+        renderedSurahHeaders.add(token.chapter_id);
+        const surahInfo = surahMap.get(token.chapter_id);
+        const banner = document.createElement('div');
+        banner.className = 'surah-banner';
+        banner.setAttribute('dir', 'rtl');
+        banner.setAttribute('lang', 'ar');
+        banner.textContent = `سورة ${surahInfo?.name_arabic || ''}`;
+        boardEl.appendChild(banner);
+
+        if (surahInfo?.bismillah_pre && surahInfo.id !== 1 && surahInfo.id !== 9) {
+          const basmalah = document.createElement('div');
+          basmalah.className = 'basmalah-line';
+          basmalah.setAttribute('dir', 'rtl');
+          basmalah.setAttribute('lang', 'ar');
+          basmalah.textContent = BASMALAH_TEXT;
+          boardEl.appendChild(basmalah);
+        }
+      }
+    }
+
+    const lineEl = document.createElement('div');
+    lineEl.className = 'mushaf-line';
+    lineEl.setAttribute('lang', 'ar');
+
+    for (const token of line.tokens) {
+      if (token.char_type === 'word') {
+        const idx = sequence.length;
+        sequence.push(token);
+
+        const span = document.createElement('span');
+        span.className = `word-slot ${level === 1 ? 'shadow' : 'blank'}`;
+        span.textContent = token.text_uthmani;
+        span.dataset.index = String(idx);
+        slotEls.set(idx, span);
+        lineEl.appendChild(span);
+      } else {
+        const marker = document.createElement('span');
+        marker.className = 'ayah-marker';
+        marker.textContent = token.text_uthmani;
+        lineEl.appendChild(marker);
+      }
+    }
+
+    boardEl.appendChild(lineEl);
+  }
+
+  let cursor = 0;
+  let mistakes = 0;
+  let wordMistakes = 0;
+  let hintsUsed = 0;
+  let combo = 0;
+  let hintHighlighted = false;
+
+  const updateProgress = () => {
+    const total = sequence.length;
+    progressTextEl.textContent = `${cursor}/${total} kata`;
+    const pct = total ? Math.round((cursor / total) * 100) : 100;
+    progressFillEl.style.width = `${pct}%`;
+    hintBadgeEl.textContent = String(hintsUsed);
+  };
+
+  const renderTray = () => {
+    trayEl.replaceChildren();
+    promptEl.classList.remove('coach-active');
+    if (cursor >= sequence.length) return;
+
+    const currentToken = sequence[cursor];
+    const comboNote = combo >= 3 ? ` · ✨ Lancar ${combo}x!` : '';
+    promptEl.textContent = `Ketuk kata berikutnya (Ayat ${currentToken.verse_number})${comboNote}`;
+
+    // Mark current slot
+    for (const [idx, el] of slotEls.entries()) {
+      el.classList.toggle('current', idx === cursor);
+    }
+    const activeSlot = slotEls.get(cursor);
+    if (activeSlot) {
+      activeSlot.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+    }
+
+    // Build window of up to 8 unique text tiles starting from cursor
+    const seenTexts = new Set();
+    const candidateTokens = [];
+    for (let i = cursor; i < sequence.length && candidateTokens.length < 8; i++) {
+      const t = sequence[i];
+      if (!seenTexts.has(t.text_uthmani)) {
+        seenTexts.add(t.text_uthmani);
+        candidateTokens.push(t);
+      }
+    }
+    // If near the end of page and fewer than 4 choices, pull a couple earlier words as distractors
+    for (let i = cursor - 1; i >= 0 && candidateTokens.length < Math.min(6, sequence.length); i--) {
+      const t = sequence[i];
+      if (!seenTexts.has(t.text_uthmani)) {
+        seenTexts.add(t.text_uthmani);
+        candidateTokens.push(t);
+      }
+    }
+
+    const tiles = shuffleArray(candidateTokens);
+    for (const tileToken of tiles) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'tile-btn arab-tile';
+      btn.setAttribute('dir', 'rtl');
+      btn.setAttribute('lang', 'ar');
+      btn.textContent = tileToken.text_uthmani;
+
+      if (hintHighlighted && tileToken.text_uthmani === currentToken.text_uthmani) {
+        btn.classList.add('hint-glow');
+      }
+
+      btn.addEventListener('click', () => {
+        if (tileToken.text_uthmani === currentToken.text_uthmani) {
+          const isPageDone = cursor + 1 >= sequence.length;
+          if (!isPageDone) {
+            playSfx('correct');
+            const nextToken = sequence[cursor + 1];
+            const isEndOfVerse = !nextToken || nextToken.verse_key !== currentToken.verse_key;
+            const verseAudio = verseAudioMap.get(currentToken.verse_key);
+            // Wait 260ms after chime so SFX and Arabic recitation never overlap
+            playQuickAudio(
+              isEndOfVerse ? (verseAudio || currentToken.audio_url) : (currentToken.audio_url || verseAudio),
+              260
+            );
+          }
+
+          const slot = slotEls.get(cursor);
+          if (slot) {
+            slot.classList.remove('shadow', 'blank', 'current');
+            slot.classList.add('filled');
+          }
+          cursor++;
+          wordMistakes = 0;
+          combo++;
+          hintHighlighted = false;
+          updateProgress();
+
+          if (cursor >= sequence.length) {
+            stopVerseAudio();
+            playSfx('win');
+            const stars =
+              mistakes <= 2 && hintsUsed <= 1 ? 3 : mistakes <= 6 && hintsUsed <= 3 ? 2 : 1;
+            onComplete({ stars, mistakes, hintsUsed });
+          } else {
+            renderTray();
+          }
+        } else {
+          mistakes++;
+          wordMistakes++;
+          combo = 0;
+          playSfx('wrong');
+          btn.classList.remove('wrong-shake');
+          void btn.offsetWidth;
+          btn.classList.add('wrong-shake');
+
+          // Highlight the correct word tile and show interactive friendly coach
+          for (const tileBtn of trayEl.querySelectorAll('.tile-btn')) {
+            if (tileBtn.textContent === currentToken.text_uthmani) {
+              tileBtn.classList.add('hint-glow');
+            }
+          }
+
+          const verseAudio = verseAudioMap.get(currentToken.verse_key);
+          const correctAudio =
+            wordMistakes >= 2 ? (verseAudio || currentToken.audio_url) : (currentToken.audio_url || verseAudio);
+
+          showFriendlyCoach({
+            containerEl: promptEl,
+            buddy: '🦉',
+            message: 'Hampir betul! Yuk ketuk kata ini:',
+            chipText: currentToken.text_uthmani,
+            isArabic: true,
+            audioUrl: correctAudio,
+          });
+          speakCorrection('Hampir betul, yuk coba kata ini', correctAudio);
+        }
+      });
+
+      trayEl.appendChild(btn);
+    }
+  };
+
+  hintBtnEl.onclick = () => {
+    if (cursor >= sequence.length) return;
+    playSfx('hint');
+    hintsUsed++;
+    if (!hintHighlighted) {
+      hintHighlighted = true;
+      updateProgress();
+      renderTray();
+    } else {
+      // Second press fills the current word automatically
+      const slot = slotEls.get(cursor);
+      if (slot) {
+        slot.classList.remove('shadow', 'blank', 'current');
+        slot.classList.add('filled');
+      }
+      cursor++;
+      hintHighlighted = false;
+      updateProgress();
+      if (cursor >= sequence.length) {
+        playSfx('win');
+        const stars =
+          mistakes <= 2 && hintsUsed <= 1 ? 3 : mistakes <= 6 && hintsUsed <= 3 ? 2 : 1;
+        onComplete({ stars, mistakes, hintsUsed });
+      } else {
+        renderTray();
+      }
+    }
+  };
+
+  murottalBtnEl.onclick = () => {
+    const activeToken = sequence[Math.min(cursor, sequence.length - 1)];
+    if (!activeToken) return;
+    const audioUrl = verseAudioMap.get(activeToken.verse_key);
+    toggleVerseAudio(audioUrl, murottalBtnEl);
+  };
+
+  updateProgress();
+  renderTray();
+}

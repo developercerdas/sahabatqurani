@@ -1,0 +1,218 @@
+import { toggleVersePlaylist, stopVerseAudio } from './audio.js';
+
+const BASMALAH_TEXT = 'بِسْمِ ٱللَّهِ ٱلرَّحْمَـٰنِ ٱلرَّحِيمِ';
+
+export function renderBacaMushaf({
+  pageData,
+  boardEl,
+  progressTextEl,
+  progressFillEl,
+  murottalBtnEl,
+  onNavigatePage,
+  onMarkRead,
+  onTestMemory,
+}) {
+  stopVerseAudio();
+  boardEl.replaceChildren();
+
+  progressTextEl.textContent = `Hal ${pageData.page_number} / 604`;
+  progressFillEl.style.width = `${Math.round((pageData.page_number / 604) * 100)}%`;
+
+  let showTranslation = false;
+  const verses = pageData.verses || [];
+  const verseIndexMap = new Map(verses.map((v, i) => [v.verse_key, i]));
+  const verseElementsMap = new Map();
+
+  const highlightActiveVerse = (activeKey) => {
+    for (const [vKey, elsList] of verseElementsMap.entries()) {
+      const isActive = vKey === activeKey;
+      for (const el of elsList) el.classList.toggle('verse-reciting', isActive);
+      if (isActive && elsList[0]) {
+        elsList[0].scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+      }
+    }
+  };
+
+  const trackVerseEl = (verseKey, el) => {
+    if (!verseElementsMap.has(verseKey)) verseElementsMap.set(verseKey, []);
+    verseElementsMap.get(verseKey).push(el);
+  };
+
+  // Reader Action Bar
+  const actionBar = document.createElement('div');
+  actionBar.className = 'baca-toolbar';
+
+  const autoPlayBtn = document.createElement('button');
+  autoPlayBtn.type = 'button';
+  autoPlayBtn.className = 'btn-audio-pill';
+  autoPlayBtn.textContent = '🎧 Putar Berurutan';
+
+  const transToggleBtn = document.createElement('button');
+  transToggleBtn.type = 'button';
+  transToggleBtn.className = 'btn-back-compact';
+  transToggleBtn.textContent = '📖 Tampilkan Terjemahan';
+
+  const markReadBtn = document.createElement('button');
+  markReadBtn.type = 'button';
+  markReadBtn.className = 'btn-secondary-pill';
+  markReadBtn.textContent = '✓ Tandai Selesai Dibaca';
+
+  const testMemoryBtn = document.createElement('button');
+  testMemoryBtn.type = 'button';
+  testMemoryBtn.className = 'btn-primary-pill';
+  testMemoryBtn.textContent = '🎯 Uji Hafalan Halaman Ini';
+
+  actionBar.appendChild(autoPlayBtn);
+  actionBar.appendChild(transToggleBtn);
+  actionBar.appendChild(markReadBtn);
+  actionBar.appendChild(testMemoryBtn);
+
+  // Full Madinah Mushaf Paper
+  const paper = document.createElement('div');
+  paper.className = 'mushaf-paper';
+
+  const surahMap = new Map((pageData.surahs || []).map((s) => [s.id, s]));
+  const renderedHeaders = new Set();
+
+  for (const line of pageData.lines || []) {
+    for (const token of line.tokens) {
+      if (
+        token.char_type === 'word' &&
+        token.verse_number === 1 &&
+        token.position === 1 &&
+        !renderedHeaders.has(token.chapter_id)
+      ) {
+        renderedHeaders.add(token.chapter_id);
+        const surahInfo = surahMap.get(token.chapter_id);
+        const banner = document.createElement('div');
+        banner.className = 'surah-banner';
+        banner.setAttribute('dir', 'rtl');
+        banner.setAttribute('lang', 'ar');
+        banner.textContent = `سورة ${surahInfo?.name_arabic || ''}`;
+        paper.appendChild(banner);
+
+        if (surahInfo?.bismillah_pre && surahInfo.id !== 1 && surahInfo.id !== 9) {
+          const basmalah = document.createElement('div');
+          basmalah.className = 'basmalah-line';
+          basmalah.setAttribute('dir', 'rtl');
+          basmalah.setAttribute('lang', 'ar');
+          basmalah.textContent = BASMALAH_TEXT;
+          paper.appendChild(basmalah);
+        }
+      }
+    }
+
+    const lineEl = document.createElement('div');
+    lineEl.className = 'mushaf-line';
+    lineEl.setAttribute('lang', 'ar');
+
+    for (const token of line.tokens) {
+      if (token.char_type === 'word') {
+        const span = document.createElement('span');
+        span.className = 'word-slot filled';
+        span.textContent = token.text_uthmani;
+        trackVerseEl(token.verse_key, span);
+        lineEl.appendChild(span);
+      } else {
+        const markerBtn = document.createElement('button');
+        markerBtn.type = 'button';
+        markerBtn.className = 'ayah-marker ayah-marker-btn';
+        markerBtn.textContent = token.text_uthmani;
+        markerBtn.title = `Putar berurutan mulai ayat ${token.verse_number}`;
+        trackVerseEl(token.verse_key, markerBtn);
+        markerBtn.addEventListener('click', () => {
+          const startIdx = verseIndexMap.get(token.verse_key) || 0;
+          toggleVersePlaylist(verses, startIdx, autoPlayBtn, highlightActiveVerse);
+        });
+        lineEl.appendChild(markerBtn);
+      }
+    }
+
+    paper.appendChild(lineEl);
+  }
+
+  // Translation Drawer
+  const transBox = document.createElement('div');
+  transBox.className = 'baca-translations';
+  transBox.hidden = true;
+
+  verses.forEach((v, idx) => {
+    const row = document.createElement('div');
+    row.className = 'baca-trans-row';
+    trackVerseEl(v.verse_key, row);
+
+    const head = document.createElement('div');
+    head.className = 'baca-trans-head';
+    const label = document.createElement('strong');
+    label.textContent = `${v.surah_name} : ${v.verse_number}`;
+    const play = document.createElement('button');
+    play.type = 'button';
+    play.className = 'btn-audio-pill';
+    play.textContent = '▶ Putar Mulai Sini';
+    play.addEventListener('click', () =>
+      toggleVersePlaylist(verses, idx, autoPlayBtn, highlightActiveVerse)
+    );
+    head.appendChild(label);
+    head.appendChild(play);
+
+    const text = document.createElement('p');
+    text.textContent = v.translation_id;
+
+    row.appendChild(head);
+    row.appendChild(text);
+    transBox.appendChild(row);
+  });
+
+  // Page Navigation Footer
+  const navRow = document.createElement('div');
+  navRow.className = 'baca-nav-row';
+
+  const prevBtn = document.createElement('button');
+  prevBtn.type = 'button';
+  prevBtn.className = 'btn-back';
+  prevBtn.textContent = pageData.prev_page ? `← Hal ${pageData.prev_page}` : 'Awal Mushaf';
+  prevBtn.disabled = !pageData.prev_page;
+  prevBtn.addEventListener('click', () => {
+    if (pageData.prev_page) onNavigatePage(pageData.prev_page);
+  });
+
+  const nextBtn = document.createElement('button');
+  nextBtn.type = 'button';
+  nextBtn.className = 'btn-primary-pill';
+  nextBtn.textContent = pageData.next_page ? `Hal ${pageData.next_page} →` : 'Akhir Mushaf';
+  nextBtn.disabled = !pageData.next_page;
+  nextBtn.addEventListener('click', () => {
+    if (pageData.next_page) onNavigatePage(pageData.next_page);
+  });
+
+  navRow.appendChild(prevBtn);
+  navRow.appendChild(nextBtn);
+
+  autoPlayBtn.addEventListener('click', () =>
+    toggleVersePlaylist(verses, 0, autoPlayBtn, highlightActiveVerse)
+  );
+
+  transToggleBtn.addEventListener('click', () => {
+    showTranslation = !showTranslation;
+    transBox.hidden = !showTranslation;
+    transToggleBtn.textContent = showTranslation
+      ? '🙈 Sembunyikan Terjemahan'
+      : '📖 Tampilkan Terjemahan';
+  });
+
+  markReadBtn.addEventListener('click', async () => {
+    markReadBtn.disabled = true;
+    await onMarkRead();
+    markReadBtn.textContent = '✓ Tercatat Dibaca!';
+  });
+
+  testMemoryBtn.addEventListener('click', onTestMemory);
+
+  murottalBtnEl.onclick = () =>
+    toggleVersePlaylist(verses, 0, murottalBtnEl, highlightActiveVerse);
+
+  boardEl.appendChild(actionBar);
+  boardEl.appendChild(paper);
+  boardEl.appendChild(transBox);
+  boardEl.appendChild(navRow);
+}

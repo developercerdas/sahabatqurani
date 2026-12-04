@@ -1,0 +1,17 @@
+{
+  "name": "Mushaf Cerdas · 30 Juz",
+  "short_name": "Mushaf Cerdas",
+  "description": "Aplikasi belajar, hafalan, dan murojaah Al-Qur'an 30 Juz oleh Developer Cerdas | CV. Istana Barcode Computer",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#F5F2EA",
+  "theme_color": "#0E4D37",
+  "icons": [
+    {
+      "src": "assets/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

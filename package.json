@@ -1,0 +1,21 @@
+{
+  "name": "alquran-play",
+  "version": "1.0.0",
+  "description": "Mushaf Cerdas 30 Juz - Aplikasi edukasi menghafal & murojaah Al-Qur'an berbasis layout Mushaf Madinah oleh Developer Cerdas | CV. Istana Barcode Computer",
+  "main": "server.js",
+  "type": "module",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node --watch server.js",
+    "sync-juz30": "node scripts/sync-quran-data.js --juz=30",
+    "sync-all": "node scripts/sync-quran-data.js --all",
+    "build-static": "node scripts/export-static.js",
+    "cap:sync": "npm run build-static && npx cap sync android"
+  },
+  "dependencies": {
+    "@capacitor/android": "^9.0.0",
+    "@capacitor/cli": "^9.0.0",
+    "@capacitor/core": "^9.0.0",
+    "express": "^5.1.0"
+  }
+}

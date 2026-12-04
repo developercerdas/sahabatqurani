@@ -1,0 +1,9 @@
+{
+  "appId": "com.developercerdas.mushafcerdas",
+  "appName": "Mushaf Cerdas",
+  "webDir": "dist",
+  "bundledWebRuntime": false,
+  "android": {
+    "allowMixedContent": false
+  }
+}
