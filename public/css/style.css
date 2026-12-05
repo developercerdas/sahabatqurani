@@ -410,13 +410,13 @@ button {
 }
 
 .mode-emoji {
-  inline-size: 54px;
-  block-size: 54px;
-  border-radius: 16px;
+  inline-size: 70px;
+  block-size: 70px;
+  border-radius: 20px;
   display: grid;
   place-items: center;
   flex-shrink: 0;
-  box-shadow: inset 0 -3px 0 rgba(0, 0, 0, 0.08);
+  box-shadow: inset 0 -4px 0 rgba(0, 0, 0, 0.08);
   transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
@@ -2392,17 +2392,54 @@ body[data-mushaf-theme="blossom"] .sambung-prompt-card {
 }
 
 .surah-icon-tile {
-  inline-size: 46px;
-  block-size: 46px;
-  border-radius: 14px;
-  background: rgba(255, 255, 255, 0.92);
-  border: 1.5px solid rgba(14, 77, 55, 0.14);
-  box-shadow: inset 0 -3px 0 rgba(0, 0, 0, 0.06);
+  inline-size: 64px;
+  block-size: 64px;
+  border-radius: 18px;
+  background: rgba(255, 255, 255, 0.96);
+  border: 2px solid rgba(14, 77, 55, 0.16);
+  box-shadow: inset 0 -4px 0 rgba(0, 0, 0, 0.07), 0 4px 10px rgba(14, 77, 55, 0.08);
   display: grid;
   place-items: center;
-  font-size: 1.45rem;
+  font-size: 2.2rem;
+  line-height: 1;
   flex-shrink: 0;
   transition: transform 0.14s ease;
+}
+
+.juz-card-identity,
+.page-card-identity {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-inline-size: 0;
+}
+
+.juz-icon-tile {
+  inline-size: 48px;
+  block-size: 48px;
+  border-radius: 15px;
+  background: rgba(255, 255, 255, 0.96);
+  border: 2px solid rgba(14, 77, 55, 0.16);
+  box-shadow: inset 0 -3px 0 rgba(0, 0, 0, 0.06), 0 3px 8px rgba(14, 77, 55, 0.07);
+  display: grid;
+  place-items: center;
+  font-size: 1.75rem;
+  line-height: 1;
+  flex-shrink: 0;
+}
+
+.page-icon-tile {
+  inline-size: 54px;
+  block-size: 54px;
+  border-radius: 16px;
+  background: rgba(255, 255, 255, 0.96);
+  border: 2px solid rgba(14, 77, 55, 0.16);
+  box-shadow: inset 0 -4px 0 rgba(0, 0, 0, 0.06), 0 3px 8px rgba(14, 77, 55, 0.08);
+  display: grid;
+  place-items: center;
+  font-size: 1.95rem;
+  line-height: 1;
+  flex-shrink: 0;
 }
 
 .surah-card:hover .surah-icon-tile {

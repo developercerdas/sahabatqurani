@@ -360,7 +360,10 @@ const SPECIAL_SURAH_ICONS = {
   114: '🕊️',
 };
 
-const FALLBACK_SURAH_ICONS = ['🕌', '🌙', '⭐', '🌿', '📖', '🏮', '🌴', '💎', '✨', '🕊️'];
+const FALLBACK_SURAH_ICONS = [
+  '🍎', '🍇', '🍊', '🍉', '🍓', '🍌', '🍒', '🍍', '🥭', '🥝',
+  '🍑', '🍈', '🌴', '🫒', '🌸', '🌙', '⭐', '🕌', '🏮', '💎',
+];
 const CARD_TONE_CLASSES = [
   'card-tone-emerald',
   'card-tone-gold',
@@ -382,7 +385,7 @@ function getJuzVisual(juzNumber) {
   const n = Number(juzNumber) || 1;
   if (n === 30) return { icon: '🌟', toneClass: 'card-tone-gold' };
   if (n === 1) return { icon: '📖', toneClass: 'card-tone-emerald' };
-  const icons = ['🕌', '🌙', '🌿', '🏮', '🌴', '💎', '✨', '🕊️'];
+  const icons = ['🍎', '🍇', '🍊', '🍉', '🍓', '🌴', '🍍', '🍒', '🥭', '🌙', '🕌', '💎'];
   return {
     icon: icons[(n - 1) % icons.length],
     toneClass: CARD_TONE_CLASSES[(n - 1) % CARD_TONE_CLASSES.length],
@@ -491,19 +494,30 @@ async function loadJuzGrid() {
     const top = document.createElement('div');
     top.className = 'juz-card-top';
 
+    const topLeft = document.createElement('div');
+    topLeft.className = 'juz-card-identity';
+
+    const iconTile = document.createElement('span');
+    iconTile.className = 'juz-icon-tile';
+    iconTile.setAttribute('aria-hidden', 'true');
+    iconTile.textContent = visual.icon;
+
     const num = document.createElement('span');
     num.className = 'juz-num';
     num.textContent = isHighlightJuz30
-      ? '🌟 Juz 30'
+      ? 'Juz 30'
       : isHighlightJuz1
-        ? '📖 Juz 1'
-        : `${visual.icon} Juz ${j.juz_number}`;
+        ? 'Juz 1'
+        : `Juz ${j.juz_number}`;
+
+    topLeft.appendChild(iconTile);
+    topLeft.appendChild(num);
 
     const stars = document.createElement('span');
     stars.className = 'juz-stars';
     stars.textContent = `⭐ ${j.stars}`;
 
-    top.appendChild(num);
+    top.appendChild(topLeft);
     top.appendChild(stars);
 
     const sub = document.createElement('div');
@@ -560,15 +574,26 @@ async function openJuzPages(juzNumber, { pushHistory = true } = {}) {
     const head = document.createElement('div');
     head.className = 'page-card-head';
 
+    const headLeft = document.createElement('div');
+    headLeft.className = 'page-card-identity';
+
+    const iconTile = document.createElement('span');
+    iconTile.className = 'page-icon-tile';
+    iconTile.setAttribute('aria-hidden', 'true');
+    iconTile.textContent = visual.icon;
+
     const badge = document.createElement('span');
     badge.className = 'page-badge';
-    badge.textContent = `${visual.icon} Hal ${p.page_number}`;
+    badge.textContent = `Hal ${p.page_number}`;
+
+    headLeft.appendChild(iconTile);
+    headLeft.appendChild(badge);
 
     const stars = document.createElement('span');
     stars.className = p.stars > 0 ? 'page-stars' : 'mini-play-chip';
     stars.textContent = p.stars > 0 ? '⭐'.repeat(p.stars) + '☆'.repeat(3 - p.stars) : '▶ Main';
 
-    head.appendChild(badge);
+    head.appendChild(headLeft);
     head.appendChild(stars);
 
     const surah = document.createElement('div');
