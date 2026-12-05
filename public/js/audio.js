@@ -1,4 +1,32 @@
 const QARI_STORAGE_KEY = 'mushaf_cerdas_qari';
+const LAST_AUDIO_PREFIX = 'mushaf_cerdas_last_audio_';
+
+export function getLastPlayedAudio(profileId = 1) {
+  try {
+    const raw = localStorage.getItem(`${LAST_AUDIO_PREFIX}${profileId}`);
+    return raw ? JSON.parse(raw) : null;
+  } catch {
+    return null;
+  }
+}
+
+export function saveLastPlayedAudio(profileId = 1, info) {
+  if (!info || !info.pageNumber || !info.verseKey) return;
+  try {
+    const payload = {
+      pageNumber: Number(info.pageNumber),
+      verseKey: String(info.verseKey),
+      surahName: String(info.surahName || ''),
+      verseNumber: Number(info.verseNumber || 1),
+      mode: String(info.mode || 'baca'),
+      qariName: getSelectedQari().shortName,
+      updatedAt: Date.now(),
+    };
+    localStorage.setItem(`${LAST_AUDIO_PREFIX}${profileId}`, JSON.stringify(payload));
+  } catch {
+    // ignore storage errors
+  }
+}
 
 export const QARI_CATEGORIES = [
   { id: 'semua', label: '🌟 Semua (33 Qori)' },

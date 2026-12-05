@@ -1,9 +1,17 @@
-import { toggleVersePlaylist, stopVerseAudio, onPlaybackStateChange } from './audio.js';
+import {
+  toggleVersePlaylist,
+  stopVerseAudio,
+  onPlaybackStateChange,
+  getLastPlayedAudio,
+  saveLastPlayedAudio,
+} from './audio.js';
 
 const BASMALAH_TEXT = 'بِسْمِ ٱللَّهِ ٱلرَّحْمَـٰنِ ٱلرَّحِيمِ';
 
 export function renderBacaMushaf({
   pageData,
+  profileId = 1,
+  initialResumeVerseKey = null,
   boardEl,
   progressTextEl,
   progressFillEl,
@@ -11,6 +19,7 @@ export function renderBacaMushaf({
   onNavigatePage,
   onMarkRead,
   onTestMemory,
+  onAudioBookmarkSaved,
 }) {
   stopVerseAudio();
   boardEl.replaceChildren();
@@ -29,6 +38,22 @@ export function renderBacaMushaf({
       for (const el of elsList) el.classList.toggle('verse-reciting', isActive);
       if (isActive && elsList[0]) {
         elsList[0].scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+      }
+    }
+    if (activeKey && verseIndexMap.has(activeKey)) {
+      const v = verses[verseIndexMap.get(activeKey)];
+      if (v) {
+        saveLastPlayedAudio(profileId, {
+          pageNumber: pageData.page_number,
+          verseKey: v.verse_key,
+          surahName: v.surah_name,
+          verseNumber: v.verse_number,
+          mode: 'baca',
+        });
+        resumeAudioBtn.textContent = `⏯ Lanjut ${v.surah_name} : ${v.verse_number}`;
+        resumeAudioBtn.dataset.resumeKey = v.verse_key;
+        resumeAudioBtn.hidden = false;
+        onAudioBookmarkSaved?.();
       }
     }
   };
@@ -55,6 +80,25 @@ export function renderBacaMushaf({
   stopPlayBtn.disabled = true;
   stopPlayBtn.addEventListener('click', () => stopVerseAudio());
 
+  const savedAudio = getLastPlayedAudio(profileId);
+  const hasSavedOnPage =
+    savedAudio && savedAudio.pageNumber === pageData.page_number && verseIndexMap.has(savedAudio.verseKey);
+
+  const resumeAudioBtn = document.createElement('button');
+  resumeAudioBtn.type = 'button';
+  resumeAudioBtn.id = 'btn-baca-resume-audio';
+  resumeAudioBtn.className = 'btn-qari-pill';
+  resumeAudioBtn.hidden = !hasSavedOnPage;
+  if (hasSavedOnPage) {
+    resumeAudioBtn.textContent = `⏯ Lanjut ${savedAudio.surahName} : ${savedAudio.verseNumber}`;
+    resumeAudioBtn.dataset.resumeKey = savedAudio.verseKey;
+  }
+  resumeAudioBtn.addEventListener('click', () => {
+    const key = resumeAudioBtn.dataset.resumeKey;
+    const startIdx = key && verseIndexMap.has(key) ? verseIndexMap.get(key) : 0;
+    toggleVersePlaylist(verses, startIdx, autoPlayBtn, highlightActiveVerse);
+  });
+
   onPlaybackStateChange((playing) => {
     if (document.body.contains(stopPlayBtn)) {
       stopPlayBtn.disabled = !playing;
@@ -78,6 +122,7 @@ export function renderBacaMushaf({
 
   actionBar.appendChild(autoPlayBtn);
   actionBar.appendChild(stopPlayBtn);
+  actionBar.appendChild(resumeAudioBtn);
   actionBar.appendChild(transToggleBtn);
   actionBar.appendChild(markReadBtn);
   actionBar.appendChild(testMemoryBtn);
@@ -230,4 +275,9 @@ export function renderBacaMushaf({
   boardEl.appendChild(paper);
   boardEl.appendChild(transBox);
   boardEl.appendChild(navRow);
+
+  if (initialResumeVerseKey && verseIndexMap.has(initialResumeVerseKey)) {
+    const idx = verseIndexMap.get(initialResumeVerseKey);
+    toggleVersePlaylist(verses, idx, autoPlayBtn, highlightActiveVerse);
+  }
 }

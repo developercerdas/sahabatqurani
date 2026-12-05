@@ -13,6 +13,7 @@ import {
   toggleVerseAudio,
   buildVerseAudioUrl,
   onPlaybackStateChange,
+  getLastPlayedAudio,
 } from './audio.js';
 import { launchConfetti } from './celebration.js';
 import { startAyatGame } from './game-ayat.js';
@@ -78,6 +79,7 @@ const els = {
   todayCount: document.getElementById('today-count'),
   dailyGoal: document.getElementById('daily-goal'),
   btnResumeLast: document.getElementById('btn-resume-last'),
+  btnResumeAudio: document.getElementById('btn-resume-audio'),
   btnJumpJuz30Hero: document.getElementById('btn-jump-juz30-hero'),
   btnJumpFatihah: document.getElementById('btn-jump-fatihah'),
   btnQariHome: document.getElementById('btn-qari-home'),
@@ -216,6 +218,7 @@ function showView(viewName, { pushHistory = false } = {}) {
   els.viewGame.hidden = viewName !== 'game';
   if (viewName === 'home') {
     updateUrlHash('#home', { push: pushHistory });
+    syncResumeAudioUI();
   }
   window.scrollTo({ top: 0, behavior: 'instant' });
 }
@@ -273,6 +276,18 @@ function syncHeaderUI() {
   const lastModeLabel = MODE_LABELS[profile.last_mode] || 'Susun Ayat';
   els.btnResumeLast.textContent = `▶ Mulai Hal ${lastPage} (${lastModeLabel})`;
   syncQariUI();
+  syncResumeAudioUI();
+}
+
+function syncResumeAudioUI() {
+  if (!els.btnResumeAudio) return;
+  const saved = getLastPlayedAudio(state.activeProfileId);
+  if (saved && saved.pageNumber && saved.verseKey) {
+    els.btnResumeAudio.hidden = false;
+    els.btnResumeAudio.textContent = `⏯ Lanjut Terakhir Putar: ${saved.surahName} Ayat ${saved.verseNumber} (Hal ${saved.pageNumber}) →`;
+  } else {
+    els.btnResumeAudio.hidden = true;
+  }
 }
 
 function syncQariUI() {
@@ -638,7 +653,7 @@ function setActiveBoard(mode) {
   }
 }
 
-async function openPageGame(pageNumber, { pushHistory = true } = {}) {
+async function openPageGame(pageNumber, { pushHistory = true, resumeVerseKey = null } = {}) {
   stopVerseAudio();
   try {
     state.activePage = pageNumber;
@@ -760,11 +775,14 @@ async function openPageGame(pageNumber, { pushHistory = true } = {}) {
     } else {
       renderBacaMushaf({
         pageData,
+        profileId: state.activeProfileId,
+        initialResumeVerseKey: resumeVerseKey,
         boardEl: els.bacaBoard,
         progressTextEl: els.gameProgressText,
         progressFillEl: els.gameProgressFill,
         murottalBtnEl: els.btnPlayAudio,
         onNavigatePage: (targetPage) => openPageGame(targetPage),
+        onAudioBookmarkSaved: syncResumeAudioUI,
         onMarkRead: async () => {
           await api('/api/activity/bookmark', {
             method: 'POST',
@@ -1140,6 +1158,15 @@ els.btnResumeLast.addEventListener('click', () => {
   state.mode = mode;
   for (const c of els.modeCards) c.classList.toggle('active', c.dataset.mode === mode);
   openPageGame(profile.last_page || 1);
+});
+
+els.btnResumeAudio?.addEventListener('click', () => {
+  unlockAudioSession();
+  const saved = getLastPlayedAudio(state.activeProfileId);
+  if (!saved || !saved.pageNumber) return;
+  state.mode = 'baca';
+  syncModeAndLevelUI();
+  openPageGame(saved.pageNumber, { resumeVerseKey: saved.verseKey });
 });
 
 els.btnJumpJuz30Hero?.addEventListener('click', () => openJuzPages(30));

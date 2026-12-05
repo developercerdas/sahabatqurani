@@ -305,6 +305,28 @@ button {
   font-size: 0.85rem;
 }
 
+.btn-resume-audio {
+  inline-size: 100%;
+  background: linear-gradient(180deg, #FFF7D6 0%, #FDE68A 100%);
+  color: #5E3F02;
+  border: 1.5px solid #E5B94C;
+  border-radius: 999px;
+  padding: 8px 14px;
+  font-weight: 800;
+  font-size: 0.82rem;
+  box-shadow: 0 3px 0 #D4A438;
+  transition: transform 0.1s ease;
+}
+
+.btn-resume-audio:active {
+  transform: translateY(2px);
+  box-shadow: 0 1px 0 #D4A438;
+}
+
+.btn-resume-audio[hidden] {
+  display: none;
+}
+
 /* Mode Selector Panel */
 .mode-panel {
   background: var(--surface);
