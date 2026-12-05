@@ -209,25 +209,60 @@ button {
   display: none;
 }
 
-/* Streak & Resume Bar */
+/* Streak, Taman Kebaikan & Resume Bar */
 .streak-bar {
   background: linear-gradient(135deg, #FFFDF8 0%, var(--gold-soft) 100%);
   border: 1.5px solid #E5D4A3;
-  border-radius: 16px;
-  padding: 11px 16px;
+  border-radius: 18px;
+  padding: 12px 16px;
   margin-block-end: 16px;
   display: flex;
   align-items: center;
   justify-content: space-between;
   flex-wrap: wrap;
-  gap: 10px;
+  gap: 12px;
 }
 
-.streak-stats {
+.garden-cluster {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.garden-badge {
+  inline-size: 46px;
+  block-size: 46px;
+  border-radius: 14px;
+  background: #E8F7EE;
+  border: 1.5px solid #B3DFC4;
+  display: grid;
+  place-items: center;
+  font-size: 1.65rem;
+  flex-shrink: 0;
+}
+
+.garden-copy {
+  display: flex;
+  flex-direction: column;
+}
+
+.garden-copy strong {
+  color: var(--emerald-dark);
+  font-size: 0.94rem;
+  font-weight: 800;
+}
+
+.garden-quest {
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.streak-actions {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: 10px;
+  gap: 8px;
 }
 
 .streak-chip {
@@ -1931,6 +1966,83 @@ body[data-mushaf-theme="blossom"] .sambung-prompt-card {
 @keyframes coachBounce {
   0% { transform: scale(0.92); opacity: 0.6; }
   100% { transform: scale(1); opacity: 1; }
+}
+
+.sambung-drop-zone {
+  min-block-size: 64px;
+  border: 2px dashed #A7C7B5;
+  border-radius: 16px;
+  background: #F4FAF6;
+  padding: 12px 16px;
+  display: grid;
+  place-items: center;
+  text-align: center;
+  font-weight: 700;
+  font-size: 0.9rem;
+  color: var(--emerald-mid);
+  transition: background-color 0.16s ease, border-color 0.16s ease, transform 0.16s ease;
+}
+
+.sambung-drop-zone.drop-hover {
+  background: #FFF6DC;
+  border-color: var(--gold);
+  color: #78350F;
+  transform: scale(1.015);
+}
+
+.sambung-drop-zone.filled {
+  border-style: solid;
+  border-color: var(--emerald);
+  background: var(--emerald-soft);
+}
+
+.drop-filled-arab {
+  font-family: 'Amiri Quran', 'Amiri', serif;
+  font-size: clamp(1.3rem, 3.8vw, 1.65rem);
+  line-height: 1.9;
+  color: var(--emerald-dark);
+}
+
+.opt-left-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  flex-shrink: 0;
+}
+
+.drag-grip {
+  touch-action: none;
+  cursor: grab;
+  padding: 4px 6px;
+  border-radius: 8px;
+  background: var(--surface-soft);
+  border: 1px solid var(--border);
+  color: var(--muted);
+  font-weight: 800;
+  font-size: 0.85rem;
+  letter-spacing: -1px;
+}
+
+.sambung-option-btn.dragging-source {
+  opacity: 0.45;
+  border-style: dashed;
+}
+
+.drag-ghost-card {
+  position: fixed;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+  z-index: 90;
+  max-inline-size: min(88dvw, 480px);
+  background: #FFFFFF;
+  border: 2px solid var(--emerald);
+  border-radius: 16px;
+  padding: 10px 16px;
+  box-shadow: 0 14px 32px rgba(14, 77, 55, 0.25);
+  font-family: 'Amiri Quran', 'Amiri', serif;
+  font-size: 1.35rem;
+  line-height: 1.8;
+  color: var(--emerald-dark);
 }
 
 .sambung-option-btn.correct-guide {

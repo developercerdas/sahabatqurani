@@ -1,13 +1,14 @@
 let audioCtx = null;
 let soundEnabled = true;
 let voiceGender = 'laki'; // 'laki' | 'perempuan'
-let activeAudioEl = null;
+let sharedAudio = null;
 let activeAudioBtn = null;
 let activeUtterance = null;
 let onStopCallback = null;
 let correctionTimer = null;
 let speechPollTimer = null;
 let playbackEpoch = 0;
+let audioUnlocked = false;
 const activeOscs = new Set();
 
 function getCtx() {
@@ -19,6 +20,48 @@ function getCtx() {
     audioCtx.resume().catch(() => {});
   }
   return audioCtx;
+}
+
+function getSharedAudio() {
+  if (!sharedAudio) {
+    sharedAudio = new Audio();
+    sharedAudio.preload = 'auto';
+  }
+  return sharedAudio;
+}
+
+// Unlock HTMLAudioElement & WebAudio on the very first user tap so delayed audio never gets blocked on Android/iOS
+export function unlockAudioSession() {
+  getCtx();
+  if (audioUnlocked) return;
+  audioUnlocked = true;
+  try {
+    const el = getSharedAudio();
+    // Tiny silent WAV data URI to satisfy mobile browser gesture unlock synchronously
+    el.src =
+      'data:audio/wav;base64,UklGRigAAABXQVZFZm10IBIAAAABAAEARKwAAIhYAQACABAAAABkYXRhAgAAAAEA';
+    const p = el.play();
+    if (p && typeof p.then === 'function') {
+      p.then(() => {
+        el.pause();
+        el.currentTime = 0;
+      }).catch(() => {});
+    }
+  } catch {
+    // ignore unlock failure
+  }
+}
+
+function buildAudioFallbacks(url) {
+  if (!url) return [];
+  const list = [url];
+  // If verses.quran.com/Alafasy/mp3/SSSVVV.mp3 fails, fallback to audio.qurancdn.com & everyayah.com
+  const match = url.match(/\/Alafasy\/mp3\/(\d{6}\.mp3)$/);
+  if (match) {
+    list.push(`https://audio.qurancdn.com/Alafasy/mp3/${match[1]}`);
+    list.push(`https://everyayah.com/data/Alafasy_128kbps/${match[1]}`);
+  }
+  return list;
 }
 
 export function setSoundEnabled(enabled) {
@@ -74,6 +117,7 @@ function playTone(freq, duration, type = 'sine', delay = 0, gainVal = 0.13) {
 }
 
 export function playSfx(kind) {
+  unlockAudioSession();
   if (!soundEnabled) return;
   stopSfxNodes();
   if (kind === 'correct') {
@@ -113,14 +157,15 @@ export function stopVerseAudio({ keepSfx = false } = {}) {
       // ignore speech cancellation errors
     }
   }
-  if (activeAudioEl) {
+  if (sharedAudio) {
+    sharedAudio.onended = null;
+    sharedAudio.onerror = null;
     try {
-      activeAudioEl.pause();
-      activeAudioEl.currentTime = 0;
+      sharedAudio.pause();
+      sharedAudio.currentTime = 0;
     } catch {
       // ignore pause error
     }
-    activeAudioEl = null;
   }
   if (activeAudioBtn) {
     activeAudioBtn.classList.remove('playing');
@@ -133,23 +178,42 @@ export function stopVerseAudio({ keepSfx = false } = {}) {
   }
 }
 
-function startAudioFile(url, epoch) {
+function startAudioFile(url, epoch, onEndedCb, onFailCb) {
   if (!soundEnabled || !url || epoch !== playbackEpoch) return;
-  const audio = new Audio(url);
-  activeAudioEl = audio;
-  audio.addEventListener('ended', () => {
-    if (activeAudioEl === audio) activeAudioEl = null;
-  });
-  audio.addEventListener('error', () => {
-    if (activeAudioEl === audio) activeAudioEl = null;
-  });
-  audio.play().catch(() => {
-    if (activeAudioEl === audio) activeAudioEl = null;
-  });
+  const candidates = buildAudioFallbacks(url);
+  let attemptIdx = 0;
+  const el = getSharedAudio();
+
+  const tryNext = () => {
+    if (epoch !== playbackEpoch) return;
+    if (attemptIdx >= candidates.length) {
+      onFailCb?.();
+      return;
+    }
+    const nextUrl = candidates[attemptIdx++];
+    el.onended = () => {
+      if (epoch !== playbackEpoch) return;
+      onEndedCb?.();
+    };
+    el.onerror = () => {
+      if (epoch !== playbackEpoch) return;
+      tryNext();
+    };
+    el.src = nextUrl;
+    const playPromise = el.play();
+    if (playPromise && typeof playPromise.catch === 'function') {
+      playPromise.catch(() => {
+        if (epoch === playbackEpoch) tryNext();
+      });
+    }
+  };
+
+  tryNext();
 }
 
 // Plays one-shot Arabic word/verse audio after an optional clean pause (delayMs) so SFX never overlaps
 export function playQuickAudio(url, delayMs = 0) {
+  unlockAudioSession();
   if (!soundEnabled || !url) return;
   stopVerseAudio({ keepSfx: delayMs > 0 });
   const myEpoch = playbackEpoch;
@@ -175,8 +239,9 @@ function pickIndonesianVoice(voices, gender) {
 }
 
 // Waits cleanly after wrong SFX, speaks Indonesian prompt matching profile gender ONLY if native id-* voice exists,
-// waits until speechSynthesis completely finishes (never cuts in early!), pauses 350ms, then plays Arabic MP3.
+// waits until speechSynthesis completely finishes, pauses 350ms, then plays Arabic MP3.
 export function speakCorrection(indonesianPhrase, arabicAudioUrl) {
+  unlockAudioSession();
   if (!soundEnabled) return;
   stopVerseAudio({ keepSfx: true });
   const myEpoch = playbackEpoch;
@@ -189,7 +254,6 @@ export function speakCorrection(indonesianPhrase, arabicAudioUrl) {
     }, gapMs);
   };
 
-  // Wait 380ms so the wrong SFX finishes completely before voice/recitation starts
   correctionTimer = setTimeout(() => {
     correctionTimer = null;
     if (myEpoch !== playbackEpoch) return;
@@ -216,7 +280,7 @@ export function speakCorrection(indonesianPhrase, arabicAudioUrl) {
           };
 
           const utter = new SpeechSynthesisUtterance(indonesianPhrase);
-          activeUtterance = utter; // keep reference so Chromium does not GC onend handler
+          activeUtterance = utter;
           utter.voice = indoVoice;
           utter.lang = indoVoice.lang;
           utter.rate = 0.98;
@@ -226,7 +290,6 @@ export function speakCorrection(indonesianPhrase, arabicAudioUrl) {
           window.speechSynthesis.speak(utter);
 
           const startedAt = Date.now();
-          // Poll every 120ms and only advance once speechSynthesis actually stops speaking (up to 6s max)
           speechPollTimer = setInterval(() => {
             if (myEpoch !== playbackEpoch) {
               clearInterval(speechPollTimer);
@@ -251,28 +314,34 @@ export function speakCorrection(indonesianPhrase, arabicAudioUrl) {
 }
 
 export function toggleVerseAudio(url, buttonEl) {
+  unlockAudioSession();
   if (!url) return;
-  if (activeAudioEl && activeAudioBtn === buttonEl && !activeAudioEl.paused) {
+  const el = getSharedAudio();
+  if (activeAudioBtn === buttonEl && !el.paused) {
     stopVerseAudio();
     return;
   }
 
   stopVerseAudio();
-  const audio = new Audio(url);
-  activeAudioEl = audio;
+  const myEpoch = playbackEpoch;
   activeAudioBtn = buttonEl || null;
   if (activeAudioBtn) activeAudioBtn.classList.add('playing');
 
-  audio.addEventListener('ended', () => stopVerseAudio());
-  audio.addEventListener('error', () => stopVerseAudio());
-  audio.play().catch(() => stopVerseAudio());
+  startAudioFile(
+    url,
+    myEpoch,
+    () => stopVerseAudio(),
+    () => stopVerseAudio()
+  );
 }
 
 // Auto-next playlist playback with active verse highlight callback
 export function toggleVersePlaylist(verses, startIndex = 0, buttonEl, onVerseChange) {
+  unlockAudioSession();
   if (!Array.isArray(verses) || verses.length === 0) return;
 
-  if (activeAudioEl && activeAudioBtn === buttonEl && !activeAudioEl.paused) {
+  const el = getSharedAudio();
+  if (activeAudioBtn === buttonEl && !el.paused) {
     stopVerseAudio();
     return;
   }
@@ -298,15 +367,16 @@ export function toggleVersePlaylist(verses, startIndex = 0, buttonEl, onVerseCha
     const verse = verses[current];
     onVerseChange?.(verse.verse_key);
 
-    const audio = new Audio(verse.audio_url);
-    activeAudioEl = audio;
-    audio.addEventListener('ended', () => {
-      if (cancelled || myEpoch !== playbackEpoch) return;
-      current++;
-      playNext();
-    });
-    audio.addEventListener('error', () => stopVerseAudio());
-    audio.play().catch(() => stopVerseAudio());
+    startAudioFile(
+      verse.audio_url,
+      myEpoch,
+      () => {
+        if (cancelled || myEpoch !== playbackEpoch) return;
+        current++;
+        playNext();
+      },
+      () => stopVerseAudio()
+    );
   };
 
   playNext();

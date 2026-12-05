@@ -76,12 +76,19 @@
     <main class="main-container">
       <!-- VIEW 1: Beranda -->
       <section id="view-home" class="view active" aria-labelledby="home-title">
-        <div class="streak-bar" aria-label="Ringkasan target harian">
-          <div class="streak-stats">
-            <span class="streak-chip">🔥 Rutin: <strong id="streak-days">0</strong> hari</span>
-            <span class="streak-chip">🎯 Hari ini: <strong id="today-count">0</strong>/<span id="daily-goal">1</span> halaman</span>
+        <div class="streak-bar" aria-label="Taman Kebaikan dan Misi Harian">
+          <div class="garden-cluster">
+            <span id="garden-icon" class="garden-badge" aria-hidden="true">🌱</span>
+            <div class="garden-copy">
+              <strong id="garden-title">Taman Kebaikan: Benih Kebaikan</strong>
+              <span id="daily-quest-text" class="garden-quest">💧 Misi hari ini: selesaikan 1 halaman untuk menyiram taman!</span>
+            </div>
           </div>
-          <button type="button" id="btn-resume-last" class="btn-resume">Lanjutkan Hal 1 →</button>
+          <div class="streak-actions">
+            <span class="streak-chip">🔥 Rutin: <strong id="streak-days">0</strong> hari</span>
+            <span class="streak-chip">🎯 Hari ini: <strong id="today-count">0</strong>/<span id="daily-goal">1</span></span>
+            <button type="button" id="btn-resume-last" class="btn-resume">Lanjutkan Hal 1 →</button>
+          </div>
         </div>
 
         <div class="mode-panel">

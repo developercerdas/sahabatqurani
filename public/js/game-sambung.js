@@ -124,11 +124,18 @@ export function startSambungGame({
       promptCard.appendChild(hintTrans);
     }
 
+    // Interactive Drag & Drop Target Zone
+    const dropZone = document.createElement('div');
+    dropZone.className = 'sambung-drop-zone';
+    dropZone.textContent = q.singleVerseMode
+      ? '🧲 Seret ayat yang sesuai ke sini (atau ketuk pilihan di bawah)'
+      : `🧲 Seret lanjutan Ayat ${q.answer.verse_number} ke sini (atau ketuk pilihan di bawah)`;
+
     const askLabel = document.createElement('p');
     askLabel.className = 'sambung-ask-label';
     askLabel.textContent = q.singleVerseMode
-      ? 'Pilih lafaz ayat yang sesuai:'
-      : `Pilih lafaz Ayat ${q.answer.verse_number} berikutnya:`;
+      ? 'Pilihan ayat (seret pegangan ⋮⋮ atau ketuk):'
+      : `Pilihan Ayat ${q.answer.verse_number} (seret pegangan ⋮⋮ atau ketuk):`;
 
     const nextBar = document.createElement('div');
     nextBar.className = 'sambung-next-bar';
@@ -162,15 +169,71 @@ export function startSambungGame({
     const optionsGrid = document.createElement('div');
     optionsGrid.className = 'sambung-options';
 
+    const evaluateChoice = (opt, btn) => {
+      if (locked || btn.disabled) return;
+      if (opt.verse_key === q.answer.verse_key) {
+        locked = true;
+        playSfx('correct');
+        playQuickAudio(q.answer.audio_url, 240);
+        btn.classList.add('correct');
+
+        dropZone.classList.remove('drop-hover');
+        dropZone.classList.add('filled');
+        dropZone.replaceChildren();
+        const filledArab = document.createElement('span');
+        filledArab.className = 'drop-filled-arab';
+        filledArab.setAttribute('dir', 'rtl');
+        filledArab.setAttribute('lang', 'ar');
+        filledArab.textContent = opt.text_uthmani;
+        dropZone.appendChild(filledArab);
+
+        nextBar.hidden = false;
+        nextBar.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+      } else {
+        mistakes++;
+        playSfx('wrong');
+        btn.classList.remove('wrong-shake');
+        void btn.offsetWidth;
+        btn.classList.add('wrong-shake');
+
+        for (const optBtn of optionsGrid.querySelectorAll('.sambung-option-btn')) {
+          if (optBtn.querySelector('.opt-arab')?.textContent === q.answer.text_uthmani) {
+            optBtn.classList.add('correct-guide');
+          }
+        }
+        showFriendlyCoach({
+          containerEl: askLabel,
+          buddy: '🦉',
+          message: 'Hampir betul! Seret atau ketuk ayat hijau:',
+          chipText: 'Dengar Ayat Benar',
+          isArabic: false,
+          audioUrl: q.answer.audio_url,
+        });
+        speakCorrection('Hampir betul, yuk pilih ayat yang benar', q.answer.audio_url);
+      }
+    };
+
     options.forEach((opt, optIdx) => {
       const btn = document.createElement('button');
       btn.type = 'button';
       btn.className = 'sambung-option-btn';
       btn.dataset.optIndex = String(optIdx);
 
+      const leftGroup = document.createElement('span');
+      leftGroup.className = 'opt-left-group';
+
+      const grip = document.createElement('span');
+      grip.className = 'drag-grip';
+      grip.setAttribute('aria-hidden', 'true');
+      grip.textContent = '⋮⋮';
+      grip.title = 'Seret ke kotak di atas';
+
       const letter = document.createElement('span');
       letter.className = 'opt-letter';
       letter.textContent = String.fromCharCode(65 + optIdx);
+
+      leftGroup.appendChild(grip);
+      leftGroup.appendChild(letter);
 
       const text = document.createElement('span');
       text.className = 'opt-arab';
@@ -178,7 +241,7 @@ export function startSambungGame({
       text.setAttribute('lang', 'ar');
       text.textContent = opt.text_uthmani;
 
-      btn.appendChild(letter);
+      btn.appendChild(leftGroup);
       btn.appendChild(text);
 
       if (hiddenIndices.has(optIdx)) {
@@ -186,37 +249,79 @@ export function startSambungGame({
         btn.classList.add('eliminated');
       }
 
-      btn.addEventListener('click', () => {
-        if (locked) return;
-        if (opt.verse_key === q.answer.verse_key) {
-          locked = true;
-          playSfx('correct');
-          playQuickAudio(q.answer.audio_url, 260);
-          btn.classList.add('correct');
-          nextBar.hidden = false;
-          nextBar.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
-        } else {
-          mistakes++;
-          playSfx('wrong');
-          btn.classList.remove('wrong-shake');
-          void btn.offsetWidth;
-          btn.classList.add('wrong-shake');
+      // Pointer drag-and-drop (works on touchscreens via drag grip AND mouse anywhere on card) + click fallback
+      let suppressNextClick = false;
 
-          for (const optBtn of optionsGrid.querySelectorAll('.sambung-option-btn')) {
-            if (optBtn.querySelector('.opt-arab')?.textContent === q.answer.text_uthmani) {
-              optBtn.classList.add('correct-guide');
-            }
+      const startDragSession = (e, requireGrip) => {
+        if (locked || btn.disabled) return;
+        if (e.button !== undefined && e.button !== 0) return;
+        if (requireGrip && !e.target.closest('.drag-grip')) return;
+
+        const startX = e.clientX;
+        const startY = e.clientY;
+        let dragging = false;
+        let ghost = null;
+
+        const isInsideDropZone = (x, y) => {
+          const r = dropZone.getBoundingClientRect();
+          return x >= r.left - 16 && x <= r.right + 16 && y >= r.top - 16 && y <= r.bottom + 16;
+        };
+
+        const onMove = (moveEv) => {
+          const dx = moveEv.clientX - startX;
+          const dy = moveEv.clientY - startY;
+          if (!dragging && Math.hypot(dx, dy) > 10) {
+            dragging = true;
+            suppressNextClick = true;
+            btn.classList.add('dragging-source');
+            ghost = document.createElement('div');
+            ghost.className = 'drag-ghost-card';
+            ghost.setAttribute('dir', 'rtl');
+            ghost.setAttribute('lang', 'ar');
+            ghost.textContent = opt.text_uthmani;
+            document.body.appendChild(ghost);
           }
-          showFriendlyCoach({
-            containerEl: askLabel,
-            buddy: '🦉',
-            message: 'Hampir betul! Pilih ayat hijau di bawah:',
-            chipText: 'Dengar Ayat Benar',
-            isArabic: false,
-            audioUrl: q.answer.audio_url,
-          });
-          speakCorrection('Hampir betul, yuk pilih ayat yang benar', q.answer.audio_url);
-        }
+          if (dragging && ghost) {
+            ghost.style.left = `${moveEv.clientX}px`;
+            ghost.style.top = `${moveEv.clientY}px`;
+            dropZone.classList.toggle('drop-hover', isInsideDropZone(moveEv.clientX, moveEv.clientY));
+          }
+        };
+
+        const cleanup = (upEv) => {
+          window.removeEventListener('pointermove', onMove);
+          window.removeEventListener('pointerup', cleanup);
+          window.removeEventListener('pointercancel', cleanup);
+          btn.classList.remove('dragging-source');
+          dropZone.classList.remove('drop-hover');
+          if (ghost) {
+            ghost.remove();
+            ghost = null;
+          }
+          if (dragging && upEv && isInsideDropZone(upEv.clientX, upEv.clientY)) {
+            evaluateChoice(opt, btn);
+          }
+          if (dragging) {
+            setTimeout(() => {
+              suppressNextClick = false;
+            }, 60);
+          }
+        };
+
+        window.addEventListener('pointermove', onMove);
+        window.addEventListener('pointerup', cleanup);
+        window.addEventListener('pointercancel', cleanup);
+      };
+
+      btn.addEventListener('pointerdown', (e) => {
+        // On touch devices, drag from the ⋮⋮ grip so page scrolling stays natural; on mouse, drag anywhere
+        const requireGrip = e.pointerType === 'touch';
+        startDragSession(e, requireGrip);
+      });
+
+      btn.addEventListener('click', () => {
+        if (suppressNextClick) return;
+        evaluateChoice(opt, btn);
       });
 
       optionsGrid.appendChild(btn);
@@ -244,6 +349,7 @@ export function startSambungGame({
     });
 
     boardEl.appendChild(promptCard);
+    boardEl.appendChild(dropZone);
     boardEl.appendChild(askLabel);
     boardEl.appendChild(nextBar);
     boardEl.appendChild(optionsGrid);

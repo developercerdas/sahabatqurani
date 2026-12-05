@@ -1,5 +1,5 @@
 import { api } from './api.js';
-import { isSoundEnabled, setSoundEnabled, setVoiceGender, stopVerseAudio } from './audio.js';
+import { isSoundEnabled, setSoundEnabled, setVoiceGender, stopVerseAudio, unlockAudioSession } from './audio.js';
 import { launchConfetti } from './celebration.js';
 import { startAyatGame } from './game-ayat.js';
 import { startArtiGame } from './game-arti.js';
@@ -50,6 +50,9 @@ const els = {
   soundBtn: document.getElementById('btn-sound'),
   soundIcon: document.getElementById('sound-icon'),
 
+  gardenIcon: document.getElementById('garden-icon'),
+  gardenTitle: document.getElementById('garden-title'),
+  dailyQuestText: document.getElementById('daily-quest-text'),
   streakDays: document.getElementById('streak-days'),
   todayCount: document.getElementById('today-count'),
   dailyGoal: document.getElementById('daily-goal'),
@@ -201,6 +204,14 @@ function getActiveProfile() {
   );
 }
 
+function getGardenStage(stars) {
+  if (stars >= 50) return { icon: '🌴', label: 'Taman Firdaus Indah' };
+  if (stars >= 25) return { icon: '🌳', label: 'Pohon Hafalan Rindang' };
+  if (stars >= 10) return { icon: '🌷', label: 'Taman Bunga Mekar' };
+  if (stars >= 3) return { icon: '🌿', label: 'Tunas Hijau Tumbuh' };
+  return { icon: '🌱', label: 'Benih Kebaikan' };
+}
+
 function syncHeaderUI() {
   const profile = getActiveProfile();
   state.activeProfileId = profile.id;
@@ -209,11 +220,22 @@ function syncHeaderUI() {
   setVoiceGender(profile.gender || 'laki');
   els.activeAvatar.textContent = profile.avatar;
   els.activeName.textContent = profile.name;
-  els.totalStars.textContent = String(profile.total_stars || 0);
+  const stars = profile.total_stars || 0;
+  els.totalStars.textContent = String(stars);
+
+  const stage = getGardenStage(stars);
+  els.gardenIcon.textContent = stage.icon;
+  els.gardenTitle.textContent = `Tamanmu: ${stage.label}`;
+  const todayCount = profile.today_count || 0;
+  const goal = profile.daily_goal || 1;
+  els.dailyQuestText.textContent =
+    todayCount >= goal
+      ? '✨ Alhamdulillah! Taman kebaikan hari ini sudah disiram segar.'
+      : `💧 Misi hari ini: selesaikan ${goal} halaman untuk menyiram tamanmu!`;
 
   els.streakDays.textContent = String(profile.streak_days || 0);
-  els.todayCount.textContent = String(profile.today_count || 0);
-  els.dailyGoal.textContent = String(profile.daily_goal || 1);
+  els.todayCount.textContent = String(todayCount);
+  els.dailyGoal.textContent = String(goal);
   const lastPage = profile.last_page || 1;
   const lastModeLabel = MODE_LABELS[profile.last_mode] || 'Susun Ayat';
   els.btnResumeLast.textContent = `Lanjutkan Hal ${lastPage} (${lastModeLabel}) →`;
@@ -975,6 +997,9 @@ window.addEventListener('hashchange', () => {
     }
   });
 });
+
+// Unlock mobile/WebView audio on first user interaction
+document.addEventListener('pointerdown', unlockAudioSession, { once: true });
 
 // Boot
 async function init() {
