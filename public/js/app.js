@@ -211,8 +211,8 @@ function updateUrlHash(hash, { push = false } = {}) {
   }
 }
 
-function showView(viewName, { pushHistory = false } = {}) {
-  stopVerseAudio();
+function showView(viewName, { pushHistory = false, stopAudio = true } = {}) {
+  if (stopAudio) stopVerseAudio();
   els.viewHome.hidden = viewName !== 'home';
   els.viewPages.hidden = viewName !== 'pages';
   els.viewGame.hidden = viewName !== 'game';
@@ -806,7 +806,7 @@ async function openPageGame(pageNumber, { pushHistory = true, resumeVerseKey = n
     }
 
     updateUrlHash(`#game/${state.mode}/${state.level}/${pageNumber}`, { push: pushHistory });
-    showView('game');
+    showView('game', { stopAudio: false });
   } catch (err) {
     showToast(err.message || 'Gagal memuat halaman');
   }
