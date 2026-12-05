@@ -6,6 +6,7 @@ import {
   stopVerseAudio,
   unlockAudioSession,
   playSfx,
+  QARI_CATEGORIES,
   QARI_LIST,
   getSelectedQari,
   setSelectedQari,
@@ -159,6 +160,8 @@ const els = {
 
   qariDialog: document.getElementById('qari-dialog'),
   qariList: document.getElementById('qari-list'),
+  qariSearchInput: document.getElementById('qari-search-input'),
+  qariCatPills: document.getElementById('qari-cat-pills'),
 };
 
 function showToast(message) {
@@ -963,12 +966,52 @@ async function openRewardsDialog() {
   els.rewardsDialog.showModal();
 }
 
+let activeQariCategory = 'semua';
+
 function renderQariDialog() {
   if (!els.qariList) return;
   const active = getSelectedQari();
-  els.qariList.replaceChildren();
 
-  for (const q of QARI_LIST) {
+  if (els.qariCatPills && els.qariCatPills.childElementCount === 0) {
+    for (const cat of QARI_CATEGORIES) {
+      const pill = document.createElement('button');
+      pill.type = 'button';
+      pill.className = `qari-cat-pill${activeQariCategory === cat.id ? ' active' : ''}`;
+      pill.dataset.cat = cat.id;
+      pill.textContent = cat.label;
+      pill.addEventListener('click', () => {
+        activeQariCategory = cat.id;
+        for (const p of els.qariCatPills.querySelectorAll('.qari-cat-pill')) {
+          p.classList.toggle('active', p.dataset.cat === cat.id);
+        }
+        renderQariDialog();
+      });
+      els.qariCatPills.appendChild(pill);
+    }
+  }
+
+  const query = (els.qariSearchInput?.value || '').trim().toLowerCase();
+  const filtered = QARI_LIST.filter((q) => {
+    const catOk = activeQariCategory === 'semua' || q.category === activeQariCategory;
+    if (!catOk) return false;
+    if (!query) return true;
+    return (
+      q.name.toLowerCase().includes(query) ||
+      q.shortName.toLowerCase().includes(query) ||
+      q.desc.toLowerCase().includes(query)
+    );
+  });
+
+  els.qariList.replaceChildren();
+  if (filtered.length === 0) {
+    const empty = document.createElement('p');
+    empty.className = 'dialog-desc';
+    empty.textContent = 'Qori tidak ditemukan. Coba kata kunci lain atau pilih "Semua".';
+    els.qariList.appendChild(empty);
+    return;
+  }
+
+  for (const q of filtered) {
     const isActive = q.id === active.id;
     const card = document.createElement('div');
     card.className = `qari-item${isActive ? ' active' : ''}`;
@@ -1015,8 +1058,11 @@ function renderQariDialog() {
   }
 }
 
+els.qariSearchInput?.addEventListener('input', renderQariDialog);
+
 function openQariDialog() {
   stopVerseAudio();
+  if (els.qariSearchInput) els.qariSearchInput.value = '';
   renderQariDialog();
   els.qariDialog.showModal();
 }

@@ -2525,3 +2525,44 @@ body[data-mushaf-theme="blossom"] .sambung-prompt-card {
   font-weight: 800;
   line-height: 1.4;
 }
+
+/* Filter & Pencarian Menu 32 Qori */
+.qari-filter-bar {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-block-end: 12px;
+}
+
+.qari-filter-bar input {
+  inline-size: 100%;
+  border: 1.5px solid var(--border);
+  border-radius: 999px;
+  padding: 9px 15px;
+  font-family: inherit;
+  font-size: 0.88rem;
+  font-weight: 600;
+  background: var(--surface-soft);
+}
+
+.qari-cat-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.qari-cat-pill {
+  background: var(--surface-soft);
+  border: 1.5px solid var(--border);
+  color: var(--ink);
+  border-radius: 999px;
+  padding: 5px 12px;
+  font-size: 0.78rem;
+  font-weight: 700;
+}
+
+.qari-cat-pill.active {
+  background: var(--emerald);
+  border-color: var(--emerald);
+  color: #FFFFFF;
+}
