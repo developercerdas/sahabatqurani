@@ -59,7 +59,7 @@ button {
   z-index: 20;
   background: linear-gradient(135deg, var(--emerald-dark) 0%, var(--emerald) 55%, var(--emerald-mid) 100%);
   border-block-end: 3px solid var(--gold);
-  padding: 10px 16px;
+  padding: calc(10px + env(safe-area-inset-top, 0px)) 16px 10px;
   box-shadow: 0 4px 16px rgba(9, 55, 39, 0.18);
 }
 
@@ -271,6 +271,14 @@ button {
 }
 
 .streak-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.streak-stats-row,
+.streak-cta-row {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
@@ -2601,4 +2609,284 @@ body[data-mushaf-theme="blossom"] .sambung-prompt-card {
   font-size: 0.84rem;
   font-weight: 800;
   color: var(--emerald-dark);
+}
+
+/* ========================================================
+   Penataan Luwes & Modern Khusus Android / Layar HP
+   ======================================================== */
+.app-footer {
+  padding-block-end: calc(18px + env(safe-area-inset-bottom, 0px));
+}
+
+@media (max-width: 640px) {
+  .top-bar {
+    position: relative;
+    padding: calc(10px + env(safe-area-inset-top, 0px)) 12px 10px;
+  }
+
+  .top-bar-inner {
+    gap: 10px;
+  }
+
+  .brand-cluster {
+    inline-size: 100%;
+    justify-content: space-between;
+    flex-wrap: nowrap;
+    gap: 8px;
+  }
+
+  .brand-mark {
+    inline-size: 38px;
+    block-size: 38px;
+    border-radius: 12px;
+  }
+
+  .brand-name {
+    font-size: 0.92rem;
+  }
+
+  .brand-sub {
+    font-size: 0.68rem;
+  }
+
+  .profile-pill {
+    max-inline-size: 46%;
+    padding: 4px 10px 4px 4px;
+    font-size: 0.8rem;
+  }
+
+  .profile-name {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .top-actions {
+    inline-size: 100%;
+    display: grid;
+    grid-template-columns: 1fr 1fr auto auto auto;
+    gap: 7px;
+  }
+
+  .icon-stat-btn,
+  .star-pill {
+    justify-content: center;
+    padding: 6px 8px;
+    font-size: 0.84rem;
+  }
+
+  .icon-circle-btn {
+    inline-size: 38px;
+    block-size: 38px;
+  }
+
+  .main-container {
+    padding: 12px 10px 24px;
+  }
+
+  /* Hero Taman Kebaikan */
+  .hero-kids-card {
+    padding: 14px 12px;
+    border-radius: 20px;
+  }
+
+  .garden-badge {
+    inline-size: 50px;
+    block-size: 50px;
+    font-size: 1.85rem;
+  }
+
+  .streak-actions {
+    inline-size: 100%;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 8px;
+  }
+
+  .streak-stats-row,
+  .streak-cta-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    inline-size: 100%;
+  }
+
+  .streak-chip {
+    text-align: center;
+    padding: 6px 8px;
+    font-size: 0.8rem;
+  }
+
+  .btn-quick-juz-hero,
+  .btn-resume {
+    inline-size: 100%;
+    padding: 10px 10px;
+    font-size: 0.84rem;
+    text-align: center;
+  }
+
+  /* Panel Pilih Permainan: Grid 2x2 Luwes & Tidak Kaku */
+  .mode-panel {
+    padding: 14px 12px;
+    border-radius: 20px;
+    margin-block-end: 14px;
+  }
+
+  .mode-header-row {
+    margin-block-end: 12px;
+    gap: 10px;
+  }
+
+  .mode-controls-cluster {
+    inline-size: 100%;
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 8px;
+  }
+
+  .btn-qari-home {
+    inline-size: 100%;
+    justify-content: space-between;
+    padding: 8px 14px;
+  }
+
+  .level-switch {
+    inline-size: 100%;
+  }
+
+  .level-btn {
+    padding: 7px 8px;
+    font-size: 0.8rem;
+  }
+
+  .mode-cards {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+
+  .mode-card {
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    padding: 14px 10px 12px;
+    gap: 8px;
+    border-radius: 18px;
+  }
+
+  .mode-card.active::after {
+    position: absolute;
+    inset-block-start: 8px;
+    inset-inline-end: 8px;
+    margin: 0;
+    inline-size: 20px;
+    block-size: 20px;
+    font-size: 0.7rem;
+  }
+
+  .mode-emoji {
+    inline-size: 66px;
+    block-size: 66px;
+    border-radius: 20px;
+  }
+
+  .mode-info strong {
+    font-size: 0.94rem;
+  }
+
+  .mode-info span {
+    font-size: 0.74rem;
+    line-height: 1.3;
+  }
+
+  .mode-cta-chip {
+    font-size: 0.72rem;
+    margin-block-start: 3px;
+  }
+
+  /* Langkah 2 · Juz & Surah */
+  .juz-panel {
+    border-radius: 20px;
+  }
+
+  .juz-panel-header {
+    padding: 14px 12px;
+  }
+
+  .catalog-tabs {
+    inline-size: 100%;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 7px;
+  }
+
+  .catalog-tab,
+  .btn-quick-juz,
+  .btn-quick-fatihah {
+    inline-size: 100%;
+    text-align: center;
+    padding: 8px 10px;
+    font-size: 0.8rem;
+  }
+
+  .surah-icon-tile {
+    inline-size: 52px;
+    block-size: 52px;
+    font-size: 1.8rem;
+    border-radius: 15px;
+  }
+
+  .juz-card {
+    padding: 11px 10px;
+  }
+
+  .juz-icon-tile {
+    inline-size: 42px;
+    block-size: 42px;
+    font-size: 1.55rem;
+  }
+
+  /* Game View Header on Mobile */
+  .game-top-bar {
+    gap: 8px;
+  }
+
+  .game-nav-cluster {
+    inline-size: 100%;
+    display: grid;
+    grid-template-columns: auto 1fr 1fr;
+    gap: 6px;
+  }
+
+  .game-title-box {
+    inline-size: 100%;
+    justify-content: space-between;
+  }
+
+  .game-meta-actions {
+    inline-size: 100%;
+    justify-content: space-between;
+    gap: 6px;
+  }
+
+  .audio-control-cluster {
+    margin-inline-start: auto;
+  }
+
+  .btn-audio-play,
+  .btn-audio-stop {
+    padding: 7px 12px;
+    font-size: 0.8rem;
+  }
+
+  /* Support Footer Strip */
+  .support-strip {
+    justify-content: center;
+    text-align: center;
+    padding: 14px 12px;
+  }
+
+  #btn-open-support-card {
+    inline-size: 100%;
+    justify-content: center;
+  }
 }
