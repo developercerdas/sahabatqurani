@@ -162,6 +162,7 @@ const els = {
   qariList: document.getElementById('qari-list'),
   qariSearchInput: document.getElementById('qari-search-input'),
   qariCatPills: document.getElementById('qari-cat-pills'),
+  qariVoiceGenderPicker: document.getElementById('qari-voice-gender-picker'),
 };
 
 function showToast(message) {
@@ -849,29 +850,8 @@ function renderProfilesDialog() {
   // Render Gender Voice, Mushaf Paper Themes & Special Unlockable Avatars for active profile
   const activeProfile = getActiveProfile();
   const stars = activeProfile.total_stars || 0;
-  const activeGender = activeProfile.gender === 'perempuan' ? 'perempuan' : 'laki';
 
-  els.genderPickerActive.replaceChildren();
-  for (const g of [
-    { id: 'laki', label: '👦 Laki-laki' },
-    { id: 'perempuan', label: '👧 Perempuan' },
-  ]) {
-    const btn = document.createElement('button');
-    btn.type = 'button';
-    btn.className = `gender-opt${activeGender === g.id ? ' selected' : ''}`;
-    btn.textContent = g.label;
-    btn.addEventListener('click', async () => {
-      await api(`/api/profiles/${activeProfile.id}/preferences`, {
-        method: 'PATCH',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ gender: g.id }),
-      });
-      await loadProfiles();
-      renderProfilesDialog();
-      showToast(`Suara panduan disetel ke ${g.label}`);
-    });
-    els.genderPickerActive.appendChild(btn);
-  }
+  renderVoiceGenderButtons(els.genderPickerActive, () => renderProfilesDialog());
 
   els.themePicker.replaceChildren();
   for (const t of MUSHAF_THEMES) {
@@ -968,9 +948,37 @@ async function openRewardsDialog() {
 
 let activeQariCategory = 'semua';
 
+function renderVoiceGenderButtons(containerEl, onUpdated) {
+  if (!containerEl) return;
+  const activeProfile = getActiveProfile();
+  const activeGender = activeProfile.gender === 'perempuan' ? 'perempuan' : 'laki';
+  containerEl.replaceChildren();
+  for (const g of [
+    { id: 'laki', label: '👦 Laki-laki' },
+    { id: 'perempuan', label: '👧 Perempuan' },
+  ]) {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = `gender-opt${activeGender === g.id ? ' selected' : ''}`;
+    btn.textContent = g.label;
+    btn.addEventListener('click', async () => {
+      await api(`/api/profiles/${activeProfile.id}/preferences`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ gender: g.id }),
+      });
+      await loadProfiles();
+      onUpdated?.();
+      showToast(`Suara panduan disetel ke ${g.label}`);
+    });
+    containerEl.appendChild(btn);
+  }
+}
+
 function renderQariDialog() {
   if (!els.qariList) return;
   const active = getSelectedQari();
+  renderVoiceGenderButtons(els.qariVoiceGenderPicker, () => renderQariDialog());
 
   if (els.qariCatPills && els.qariCatPills.childElementCount === 0) {
     for (const cat of QARI_CATEGORIES) {

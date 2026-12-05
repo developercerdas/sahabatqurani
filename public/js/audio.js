@@ -1,7 +1,7 @@
 const QARI_STORAGE_KEY = 'mushaf_cerdas_qari';
 
 export const QARI_CATEGORIES = [
-  { id: 'semua', label: '🌟 Semua (32 Qori)' },
+  { id: 'semua', label: '🌟 Semua (33 Qori)' },
   { id: 'anak', label: '👶 Talaqqi & Belajar' },
   { id: 'klasik', label: '🎶 Tilawah & Klasik' },
   { id: 'haramain', label: '🕌 Imam Haramain' },
@@ -104,6 +104,14 @@ export const QARI_LIST = [
     shortName: 'Al-Husary',
     desc: 'Standar tajwid & panjang-pendek mad yang akurat',
     folder: 'Husary_128kbps',
+  },
+  {
+    id: 'husary_mujawwad',
+    category: 'klasik',
+    name: 'Syaikh Al-Husary (Mujawwad)',
+    shortName: 'Husary Muj.',
+    desc: 'Tilawah mujawwad pelan, bertenaga & tajwid terukur',
+    folder: 'Husary_128kbps_Mujawwad',
   },
   {
     id: 'sudais',
