@@ -1,5 +1,6 @@
 import { playSfx, playQuickAudio, speakCorrection, toggleVerseAudio, stopVerseAudio } from './audio.js';
 import { showFriendlyCoach } from './coach.js';
+import { attachTileDrag } from './drag.js';
 
 const BASMALAH_TEXT = 'بِسْمِ ٱللَّهِ ٱلرَّحْمَـٰنِ ٱلرَّحِيمِ';
 
@@ -118,7 +119,7 @@ export function startAyatGame({
 
     const currentToken = sequence[cursor];
     const comboNote = combo >= 3 ? ` · ✨ Lancar ${combo}x!` : '';
-    promptEl.textContent = `Ketuk kata berikutnya (Ayat ${currentToken.verse_number})${comboNote}`;
+    promptEl.textContent = `Seret ke mushaf atau ketuk kata berikutnya (Ayat ${currentToken.verse_number})${comboNote}`;
 
     // Mark current slot
     for (const [idx, el] of slotEls.entries()) {
@@ -161,7 +162,7 @@ export function startAyatGame({
         btn.classList.add('hint-glow');
       }
 
-      btn.addEventListener('click', () => {
+      const handleSelectWord = () => {
         if (tileToken.text_uthmani === currentToken.text_uthmani) {
           const isPageDone = cursor + 1 >= sequence.length;
           if (!isPageDone) {
@@ -221,13 +222,21 @@ export function startAyatGame({
           showFriendlyCoach({
             containerEl: promptEl,
             buddy: '🦉',
-            message: 'Hampir betul! Yuk ketuk kata ini:',
+            message: 'Hampir betul! Yuk ketuk atau seret kata ini:',
             chipText: currentToken.text_uthmani,
             isArabic: true,
             audioUrl: correctAudio,
           });
           speakCorrection('Hampir betul, yuk coba kata ini', correctAudio);
         }
+      };
+
+      attachTileDrag({
+        btn,
+        dropTargetEl: boardEl,
+        text: tileToken.text_uthmani,
+        isArabic: true,
+        onDrop: handleSelectWord,
       });
 
       trayEl.appendChild(btn);

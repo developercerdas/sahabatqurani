@@ -44,9 +44,9 @@ const MODE_LABELS = {
 };
 
 const GUIDE_BANNER_BY_MODE = {
-  ayat: '🧩 Ketuk potongan kata Arab di bawah sesuai urutan ayat di mushaf!',
+  ayat: '🧩 Seret potongan kata Arab ke atas mushaf (atau ketuk langsung)!',
   sambung: '🚂 Baca atau dengarkan ayat di atas, lalu seret atau ketuk lanjutannya!',
-  arti: '💡 Ketuk potongan arti di bawah agar menjadi terjemahan yang benar!',
+  arti: '💡 Seret potongan arti ke kotak ayat (atau ketuk berurutan)!',
   baca: '🎧 Tekan ▶ Putar Berurutan untuk mendengar murottal, atau ketuk nomor ayat!',
 };
 
@@ -345,7 +345,7 @@ const SPECIAL_SURAH_ICONS = {
   91: '🌞',
   92: '🌌',
   93: '🌤️',
-  95: '🫒',
+  95: '🍏',
   97: '🏮',
   99: '🌋',
   100: '🐎',
@@ -361,8 +361,8 @@ const SPECIAL_SURAH_ICONS = {
 };
 
 const FALLBACK_SURAH_ICONS = [
-  '🍎', '🍇', '🍊', '🍉', '🍓', '🍌', '🍒', '🍍', '🥭', '🥝',
-  '🍑', '🍈', '🌴', '🫒', '🌸', '🌙', '⭐', '🕌', '🏮', '💎',
+  '🍎', '🍇', '🍊', '🍉', '🍓', '🍌', '🍒', '🍍', '🍐', '🥝',
+  '🍑', '🍈', '🌴', '🍏', '🌸', '🌙', '⭐', '🕌', '🏮', '💎',
 ];
 const CARD_TONE_CLASSES = [
   'card-tone-emerald',
@@ -385,7 +385,7 @@ function getJuzVisual(juzNumber) {
   const n = Number(juzNumber) || 1;
   if (n === 30) return { icon: '🌟', toneClass: 'card-tone-gold' };
   if (n === 1) return { icon: '📖', toneClass: 'card-tone-emerald' };
-  const icons = ['🍎', '🍇', '🍊', '🍉', '🍓', '🌴', '🍍', '🍒', '🥭', '🌙', '🕌', '💎'];
+  const icons = ['🍎', '🍇', '🍊', '🍉', '🍓', '🌴', '🍍', '🍒', '🍑', '🌙', '🕌', '💎'];
   return {
     icon: icons[(n - 1) % icons.length],
     toneClass: CARD_TONE_CLASSES[(n - 1) % CARD_TONE_CLASSES.length],
@@ -494,13 +494,13 @@ async function loadJuzGrid() {
     const top = document.createElement('div');
     top.className = 'juz-card-top';
 
-    const topLeft = document.createElement('div');
-    topLeft.className = 'juz-card-identity';
-
     const iconTile = document.createElement('span');
     iconTile.className = 'juz-icon-tile';
     iconTile.setAttribute('aria-hidden', 'true');
     iconTile.textContent = visual.icon;
+
+    const metaStack = document.createElement('div');
+    metaStack.className = 'juz-meta-stack';
 
     const num = document.createElement('span');
     num.className = 'juz-num';
@@ -510,15 +510,15 @@ async function loadJuzGrid() {
         ? 'Juz 1'
         : `Juz ${j.juz_number}`;
 
-    topLeft.appendChild(iconTile);
-    topLeft.appendChild(num);
-
     const stars = document.createElement('span');
     stars.className = 'juz-stars';
     stars.textContent = `⭐ ${j.stars}`;
 
-    top.appendChild(topLeft);
-    top.appendChild(stars);
+    metaStack.appendChild(num);
+    metaStack.appendChild(stars);
+
+    top.appendChild(iconTile);
+    top.appendChild(metaStack);
 
     const sub = document.createElement('div');
     sub.className = 'juz-sub';

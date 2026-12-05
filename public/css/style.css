@@ -2414,6 +2414,19 @@ body[data-mushaf-theme="blossom"] .sambung-prompt-card {
   min-inline-size: 0;
 }
 
+.juz-card-top {
+  justify-content: flex-start;
+  gap: 10px;
+}
+
+.juz-meta-stack {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  min-inline-size: 0;
+}
+
 .juz-icon-tile {
   inline-size: 48px;
   block-size: 48px;
@@ -2483,4 +2496,32 @@ body[data-mushaf-theme="blossom"] .sambung-prompt-card {
 .page-badge {
   background: rgba(255, 255, 255, 0.9);
   border: 1px solid rgba(14, 77, 55, 0.16);
+}
+
+.draggable-tile {
+  touch-action: none;
+  cursor: grab;
+  user-select: none;
+}
+
+.draggable-tile:active {
+  cursor: grabbing;
+}
+
+.tile-btn.dragging-source {
+  opacity: 0.42;
+  transform: scale(0.95);
+}
+
+.drop-hover-board {
+  outline: 3px dashed #169B66;
+  outline-offset: 2px;
+  box-shadow: 0 0 0 6px rgba(22, 155, 102, 0.16), var(--shadow-md);
+}
+
+.drag-ghost-latin {
+  font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+  font-size: 0.98rem;
+  font-weight: 800;
+  line-height: 1.4;
 }

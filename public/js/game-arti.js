@@ -1,5 +1,6 @@
 import { playSfx, playQuickAudio, speakCorrection, toggleVerseAudio, stopVerseAudio } from './audio.js';
 import { showFriendlyCoach } from './coach.js';
+import { attachTileDrag } from './drag.js';
 
 function shuffleArray(arr) {
   const copy = [...arr];
@@ -192,7 +193,7 @@ export function startArtiGame({
           btn.classList.add('hint-glow');
         }
 
-        btn.addEventListener('click', () => {
+        const handleSelectChunk = () => {
           if (chunkText === targetChunk) {
             playSfx('correct');
             const slot = slotEls[cursor];
@@ -227,6 +228,14 @@ export function startArtiGame({
             });
             speakCorrection('Hampir betul, yuk coba yang ini', verse.audio_url);
           }
+        };
+
+        attachTileDrag({
+          btn,
+          dropTargetEl: card,
+          text: chunkText,
+          isArabic: false,
+          onDrop: handleSelectChunk,
         });
 
         trayEl.appendChild(btn);
