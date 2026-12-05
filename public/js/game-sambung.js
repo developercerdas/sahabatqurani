@@ -96,8 +96,9 @@ export function startSambungGame({
 
     const audioBtn = document.createElement('button');
     audioBtn.type = 'button';
-    audioBtn.className = 'btn-audio-pill';
-    audioBtn.textContent = '🎧 Dengarkan Ayat';
+    audioBtn.className = 'btn-audio-play';
+    audioBtn.textContent = '▶ Putar Ayat';
+    audioBtn.dataset.playingLabel = '⏹ Stop';
     audioBtn.addEventListener('click', () => toggleVerseAudio(q.prompt.audio_url, audioBtn));
 
     metaTools.appendChild(hintBtn);

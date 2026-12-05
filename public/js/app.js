@@ -1,5 +1,18 @@
 import { api } from './api.js';
-import { isSoundEnabled, setSoundEnabled, setVoiceGender, stopVerseAudio, unlockAudioSession } from './audio.js';
+import {
+  isSoundEnabled,
+  setSoundEnabled,
+  setVoiceGender,
+  stopVerseAudio,
+  unlockAudioSession,
+  playSfx,
+  QARI_LIST,
+  getSelectedQari,
+  setSelectedQari,
+  toggleVerseAudio,
+  buildVerseAudioUrl,
+  onPlaybackStateChange,
+} from './audio.js';
 import { launchConfetti } from './celebration.js';
 import { startAyatGame } from './game-ayat.js';
 import { startArtiGame } from './game-arti.js';
@@ -30,6 +43,13 @@ const MODE_LABELS = {
   baca: 'Baca Mushaf',
 };
 
+const GUIDE_BANNER_BY_MODE = {
+  ayat: '🧩 Ketuk potongan kata Arab di bawah sesuai urutan ayat di mushaf!',
+  sambung: '🚂 Baca atau dengarkan ayat di atas, lalu seret atau ketuk lanjutannya!',
+  arti: '💡 Ketuk potongan arti di bawah agar menjadi terjemahan yang benar!',
+  baca: '🎧 Tekan ▶ Putar Berurutan untuk mendengar murottal, atau ketuk nomor ayat!',
+};
+
 const state = {
   profiles: [],
   surahs: [],
@@ -57,6 +77,12 @@ const els = {
   todayCount: document.getElementById('today-count'),
   dailyGoal: document.getElementById('daily-goal'),
   btnResumeLast: document.getElementById('btn-resume-last'),
+  btnJumpJuz30Hero: document.getElementById('btn-jump-juz30-hero'),
+  btnJumpFatihah: document.getElementById('btn-jump-fatihah'),
+  btnQariHome: document.getElementById('btn-qari-home'),
+  homeQariName: document.getElementById('home-qari-name'),
+  juzSection: document.getElementById('juz-section'),
+  brandLockup: document.querySelector('.brand-lockup'),
 
   viewHome: document.getElementById('view-home'),
   viewPages: document.getElementById('view-pages'),
@@ -96,6 +122,10 @@ const els = {
   btnHint: document.getElementById('btn-hint'),
   hintBadge: document.getElementById('hint-badge'),
   btnPlayAudio: document.getElementById('btn-play-page-audio'),
+  btnStopAudio: document.getElementById('btn-stop-page-audio'),
+  btnQariPicker: document.getElementById('btn-qari-picker'),
+  activeQariShort: document.getElementById('active-qari-short'),
+  gameGuideBanner: document.getElementById('game-guide-banner'),
   btnGameLevelToggle: document.getElementById('btn-game-level-toggle'),
 
   profileDialog: document.getElementById('profile-dialog'),
@@ -125,7 +155,10 @@ const els = {
   btnSupport: document.getElementById('btn-support'),
   btnOpenSupportCard: document.getElementById('btn-open-support-card'),
   supportDialog: document.getElementById('support-dialog'),
-  btnWatchAdSupport: document.getElementById('btn-watch-ad-support'),
+  btnShareApp: document.getElementById('btn-share-app'),
+
+  qariDialog: document.getElementById('qari-dialog'),
+  qariList: document.getElementById('qari-list'),
 };
 
 function showToast(message) {
@@ -138,14 +171,6 @@ function showToast(message) {
   document.body.appendChild(toast);
   setTimeout(() => toast.remove(), 3000);
 }
-
-// Adapter iklan untuk integrasi AdMob di build Android (Capacitor)
-window.MushafCerdasAds = window.MushafCerdasAds || {
-  isNativeReady: false,
-  async showRewardedAd() {
-    return false;
-  },
-};
 
 // Modern Web Guidance light-dismiss fallback for browsers without closedBy
 if (!('closedBy' in HTMLDialogElement.prototype)) {
@@ -169,20 +194,24 @@ function syncModeAndLevelUI() {
   for (const b of els.levelBtns) b.classList.toggle('active', Number(b.dataset.level) === state.level);
 }
 
-function updateUrlHash(hash) {
+function updateUrlHash(hash, { push = false } = {}) {
   const target = hash.startsWith('#') ? hash : `#${hash}`;
   if (window.location.hash !== target) {
-    window.history.replaceState(null, '', target);
+    if (push) {
+      window.history.pushState(null, '', target);
+    } else {
+      window.history.replaceState(null, '', target);
+    }
   }
 }
 
-function showView(viewName) {
+function showView(viewName, { pushHistory = false } = {}) {
   stopVerseAudio();
   els.viewHome.hidden = viewName !== 'home';
   els.viewPages.hidden = viewName !== 'pages';
   els.viewGame.hidden = viewName !== 'game';
   if (viewName === 'home') {
-    updateUrlHash('#home');
+    updateUrlHash('#home', { push: pushHistory });
   }
   window.scrollTo({ top: 0, behavior: 'instant' });
 }
@@ -238,7 +267,14 @@ function syncHeaderUI() {
   els.dailyGoal.textContent = String(goal);
   const lastPage = profile.last_page || 1;
   const lastModeLabel = MODE_LABELS[profile.last_mode] || 'Susun Ayat';
-  els.btnResumeLast.textContent = `Lanjutkan Hal ${lastPage} (${lastModeLabel}) →`;
+  els.btnResumeLast.textContent = `▶ Mulai Hal ${lastPage} (${lastModeLabel})`;
+  syncQariUI();
+}
+
+function syncQariUI() {
+  const qari = getSelectedQari();
+  if (els.homeQariName) els.homeQariName.textContent = qari.shortName;
+  if (els.activeQariShort) els.activeQariShort.textContent = qari.shortName;
 }
 
 async function loadProfiles() {
@@ -342,10 +378,11 @@ function renderSurahGrid(query) {
 
 async function loadJuzGrid() {
   const modeName = MODE_LABELS[state.mode] || 'Susun Ayat';
+  const levelLabel = state.level === 2 ? 'Hebat' : 'Mudah';
   els.progressLabel.textContent =
     state.mode === 'baca'
       ? `Capaian: ${modeName}`
-      : `Capaian: ${modeName} · Tahap ${state.level}`;
+      : `Capaian: ${modeName} · ${levelLabel}`;
 
   const effectiveLevel = state.mode === 'baca' ? 1 : state.level;
   const data = await api(
@@ -356,7 +393,9 @@ async function loadJuzGrid() {
   for (const j of data.juz || []) {
     const card = document.createElement('button');
     card.type = 'button';
-    card.className = 'juz-card';
+    const isHighlightJuz30 = j.juz_number === 30;
+    const isHighlightJuz1 = j.juz_number === 1;
+    card.className = `juz-card${isHighlightJuz30 ? ' juz-featured' : ''}`;
     card.disabled = !j.available;
 
     const top = document.createElement('div');
@@ -364,7 +403,11 @@ async function loadJuzGrid() {
 
     const num = document.createElement('span');
     num.className = 'juz-num';
-    num.textContent = `Juz ${j.juz_number}`;
+    num.textContent = isHighlightJuz30
+      ? '🌟 Juz 30 (Surah Pendek)'
+      : isHighlightJuz1
+        ? '📖 Juz 1 (Al-Fatihah)'
+        : `Juz ${j.juz_number}`;
 
     const stars = document.createElement('span');
     stars.className = 'juz-stars';
@@ -402,12 +445,14 @@ async function loadJuzGrid() {
   }
 }
 
-async function openJuzPages(juzNumber) {
+async function openJuzPages(juzNumber, { pushHistory = true } = {}) {
+  stopVerseAudio();
   state.activeJuz = juzNumber;
   const modeName = MODE_LABELS[state.mode] || 'Susun Ayat';
-  els.pagesViewTitle.textContent = `Juz ${juzNumber}`;
+  const levelLabel = state.level === 2 ? 'Hebat' : 'Mudah';
+  els.pagesViewTitle.textContent = juzNumber === 30 ? 'Juz 30 · Surah Pendek' : `Juz ${juzNumber}`;
   els.pagesViewSub.textContent =
-    state.mode === 'baca' ? modeName : `${modeName} · Tahap ${state.level}`;
+    state.mode === 'baca' ? modeName : `${modeName} · ${levelLabel}`;
 
   const effectiveLevel = state.mode === 'baca' ? 1 : state.level;
   const data = await api(
@@ -429,7 +474,7 @@ async function openJuzPages(juzNumber) {
 
     const stars = document.createElement('span');
     stars.className = 'page-stars';
-    stars.textContent = p.stars > 0 ? '⭐'.repeat(p.stars) + '☆'.repeat(3 - p.stars) : '☆☆☆';
+    stars.textContent = p.stars > 0 ? '⭐'.repeat(p.stars) + '☆'.repeat(3 - p.stars) : '📖 Mulai';
 
     head.appendChild(badge);
     head.appendChild(stars);
@@ -450,7 +495,7 @@ async function openJuzPages(juzNumber) {
     els.pagesGrid.appendChild(card);
   }
 
-  updateUrlHash(`#juz/${juzNumber}/${state.mode}/${state.level}`);
+  updateUrlHash(`#juz/${juzNumber}/${state.mode}/${state.level}`, { push: pushHistory });
   showView('pages');
 }
 
@@ -467,9 +512,13 @@ function setActiveBoard(mode) {
     els.wordTiles.replaceChildren();
   }
   els.btnGameLevelToggle.hidden = mode === 'baca';
+  if (els.gameGuideBanner) {
+    els.gameGuideBanner.textContent = GUIDE_BANNER_BY_MODE[mode] || GUIDE_BANNER_BY_MODE.ayat;
+  }
 }
 
-async function openPageGame(pageNumber) {
+async function openPageGame(pageNumber, { pushHistory = true } = {}) {
+  stopVerseAudio();
   try {
     state.activePage = pageNumber;
     const pageData = await api(`/api/pages/${pageNumber}`);
@@ -480,7 +529,7 @@ async function openPageGame(pageNumber) {
     els.btnPrevPage.disabled = !pageData.prev_page;
     els.btnPrevPage.textContent = pageData.prev_page ? `‹ Hal ${pageData.prev_page}` : '‹ Awal';
     els.btnNextPage.disabled = !pageData.next_page;
-    els.btnNextPage.textContent = pageData.next_page ? `Lanjut Hal ${pageData.next_page} →` : 'Selesai';
+    els.btnNextPage.textContent = pageData.next_page ? `Lanjut ${pageData.next_page} →` : 'Selesai';
 
     // Record bookmark silently
     api('/api/activity/bookmark', {
@@ -498,7 +547,7 @@ async function openPageGame(pageNumber) {
     els.gameSurahTitle.textContent = `${surahName} · hal ${pageNumber}`;
     els.gameSurahArabic.textContent = pageData.primary_surah?.name_arabic || '';
     els.btnGameLevelToggle.textContent =
-      state.level === 2 ? 'Tahap 2: Kosong' : 'Tahap 1: Bayangan';
+      state.level === 2 ? '🦁 Hebat' : '🐣 Mudah';
 
     const onComplete = async ({ stars, mistakes, hintsUsed }) => {
       const saved = await api('/api/progress', {
@@ -617,7 +666,7 @@ async function openPageGame(pageNumber) {
       });
     }
 
-    updateUrlHash(`#game/${state.mode}/${state.level}/${pageNumber}`);
+    updateUrlHash(`#game/${state.mode}/${state.level}/${pageNumber}`, { push: pushHistory });
     showView('game');
   } catch (err) {
     showToast(err.message || 'Gagal memuat halaman');
@@ -797,13 +846,86 @@ async function openRewardsDialog() {
   els.rewardsDialog.showModal();
 }
 
+function renderQariDialog() {
+  if (!els.qariList) return;
+  const active = getSelectedQari();
+  els.qariList.replaceChildren();
+
+  for (const q of QARI_LIST) {
+    const isActive = q.id === active.id;
+    const card = document.createElement('div');
+    card.className = `qari-item${isActive ? ' active' : ''}`;
+
+    const info = document.createElement('div');
+    info.className = 'qari-info';
+    const title = document.createElement('strong');
+    title.textContent = q.name;
+    const desc = document.createElement('span');
+    desc.textContent = q.desc;
+    info.appendChild(title);
+    info.appendChild(desc);
+
+    const actions = document.createElement('div');
+    actions.className = 'qari-actions';
+
+    const testBtn = document.createElement('button');
+    testBtn.type = 'button';
+    testBtn.className = 'btn-audio-play btn-qari-test';
+    testBtn.textContent = '▶ Tes Suara';
+    testBtn.dataset.playingLabel = '⏹ Stop';
+    testBtn.addEventListener('click', () => {
+      toggleVerseAudio(buildVerseAudioUrl(1, 1, q.id), testBtn, q.id);
+    });
+
+    const pickBtn = document.createElement('button');
+    pickBtn.type = 'button';
+    pickBtn.className = isActive ? 'btn-secondary-pill' : 'btn-primary-pill';
+    pickBtn.textContent = isActive ? '✓ Sedang Dipakai' : 'Pilih Qori';
+    pickBtn.addEventListener('click', () => {
+      stopVerseAudio();
+      const chosen = setSelectedQari(q.id);
+      syncQariUI();
+      els.qariDialog.close();
+      showToast(`🎙️ Qori dipilih: ${chosen.name}`);
+    });
+
+    actions.appendChild(testBtn);
+    actions.appendChild(pickBtn);
+
+    card.appendChild(info);
+    card.appendChild(actions);
+    els.qariList.appendChild(card);
+  }
+}
+
+function openQariDialog() {
+  stopVerseAudio();
+  renderQariDialog();
+  els.qariDialog.showModal();
+}
+
+// Sinkronkan tampilan tombol PLAY & STOP di layar belajar
+onPlaybackStateChange((playing) => {
+  if (els.btnStopAudio) {
+    els.btnStopAudio.disabled = !playing;
+    els.btnStopAudio.classList.toggle('is-playing', playing);
+  }
+  if (els.btnPlayAudio) {
+    els.btnPlayAudio.classList.toggle('playing', playing);
+    els.btnPlayAudio.textContent = playing ? '🔊 Sedang Putar' : '▶ Putar';
+  }
+});
+
 // Event Listeners
 for (const card of els.modeCards) {
   card.addEventListener('click', async () => {
+    playSfx('hint');
     const nextMode = card.dataset.mode;
     state.mode = MODE_LABELS[nextMode] ? nextMode : 'ayat';
     for (const c of els.modeCards) c.classList.toggle('active', c === card);
     await loadJuzGrid();
+    showToast(`Mode ${MODE_LABELS[state.mode]} dipilih! Pilih Al-Fatihah atau Juz 30 di bawah 👇`);
+    els.juzSection?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   });
 }
 
@@ -841,6 +963,7 @@ els.surahSearchInput.addEventListener('input', (e) => {
 });
 
 els.btnResumeLast.addEventListener('click', () => {
+  stopVerseAudio();
   const profile = getActiveProfile();
   const mode = MODE_LABELS[profile.last_mode] ? profile.last_mode : 'ayat';
   state.mode = mode;
@@ -848,21 +971,39 @@ els.btnResumeLast.addEventListener('click', () => {
   openPageGame(profile.last_page || 1);
 });
 
+els.btnJumpJuz30Hero?.addEventListener('click', () => openJuzPages(30));
+els.btnJumpFatihah?.addEventListener('click', () => openPageGame(1));
 els.btnJumpJuz30.addEventListener('click', () => openJuzPages(30));
+els.btnQariHome?.addEventListener('click', openQariDialog);
+els.btnQariPicker?.addEventListener('click', openQariDialog);
+els.btnStopAudio?.addEventListener('click', () => stopVerseAudio());
+els.qariDialog?.addEventListener('close', () => stopVerseAudio());
+
+els.brandLockup?.addEventListener('click', (e) => {
+  e.preventDefault();
+  stopVerseAudio();
+  showView('home', { pushHistory: true });
+});
 
 els.btnBackJuz.addEventListener('click', async () => {
-  showView('home');
+  stopVerseAudio();
+  showView('home', { pushHistory: true });
   await loadProfiles();
   await loadJuzGrid();
 });
 
-els.btnBackPages.addEventListener('click', () => openJuzPages(state.activeJuz));
+els.btnBackPages.addEventListener('click', () => {
+  stopVerseAudio();
+  openJuzPages(state.activeJuz);
+});
 
 els.btnPrevPage.addEventListener('click', () => {
+  stopVerseAudio();
   if (state.prevPage) openPageGame(state.prevPage);
 });
 
 els.btnNextPage.addEventListener('click', () => {
+  stopVerseAudio();
   if (state.nextPage) openPageGame(state.nextPage);
 });
 
@@ -924,12 +1065,25 @@ const openSupportModal = () => els.supportDialog.showModal();
 els.btnSupport.addEventListener('click', openSupportModal);
 els.btnOpenSupportCard.addEventListener('click', openSupportModal);
 
-els.btnWatchAdSupport.addEventListener('click', async () => {
-  if (window.MushafCerdasAds?.isNativeReady) {
-    const shown = await window.MushafCerdasAds.showRewardedAd();
-    if (shown) showToast('Jazakumullahu khairan atas dukungannya!');
-  } else {
-    showToast('Iklan dukungan aktif otomatis pada aplikasi Android.');
+els.btnShareApp?.addEventListener('click', async () => {
+  const shareData = {
+    title: 'Mushaf Cerdas · 30 Juz',
+    text: "Yuk belajar membaca, sambung ayat, dan menghafal Al-Qur'an 30 Juz dengan cara menyenangkan untuk anak & keluarga!",
+    url: 'https://play.google.com/store/apps/details?id=com.developercerdas.mushafcerdas',
+  };
+  if (navigator.share) {
+    try {
+      await navigator.share(shareData);
+      return;
+    } catch (err) {
+      if (err?.name === 'AbortError') return;
+    }
+  }
+  try {
+    await navigator.clipboard.writeText(`${shareData.text} ${shareData.url}`);
+    showToast('Tautan aplikasi disalin! Silakan bagikan ke keluarga atau grup TPQ.');
+  } catch {
+    showToast('Bagikan Mushaf Cerdas dari Play Store: com.developercerdas.mushafcerdas');
   }
 });
 
@@ -942,21 +1096,25 @@ els.btnGameLevelToggle.addEventListener('click', async () => {
 });
 
 els.btnWinNext.addEventListener('click', () => {
+  stopVerseAudio();
   els.winDialog.close();
   if (state.nextPage) openPageGame(state.nextPage);
 });
 
 els.btnWinReplay.addEventListener('click', () => {
+  stopVerseAudio();
   els.winDialog.close();
   if (state.activePage) openPageGame(state.activePage);
 });
 
 els.btnWinList.addEventListener('click', () => {
+  stopVerseAudio();
   els.winDialog.close();
   openJuzPages(state.activeJuz);
 });
 
-async function restoreFromHash() {
+async function restoreFromHash({ pushHistory = false } = {}) {
+  stopVerseAudio();
   const raw = window.location.hash.replace(/^#/, '');
   const parts = raw.split('/').filter(Boolean);
 
@@ -968,7 +1126,7 @@ async function restoreFromHash() {
       state.mode = mode;
       state.level = level;
       syncModeAndLevelUI();
-      await openPageGame(page);
+      await openPageGame(page, { pushHistory });
       return true;
     }
   }
@@ -981,7 +1139,7 @@ async function restoreFromHash() {
       state.mode = mode;
       state.level = level;
       syncModeAndLevelUI();
-      await openJuzPages(juz);
+      await openJuzPages(juz, { pushHistory });
       return true;
     }
   }
@@ -989,14 +1147,50 @@ async function restoreFromHash() {
   return false;
 }
 
-window.addEventListener('hashchange', () => {
-  restoreFromHash().then((handled) => {
+const syncFromHashNavigation = () => {
+  stopVerseAudio();
+  restoreFromHash({ pushHistory: false }).then((handled) => {
     if (!handled) {
       showView('home');
       loadJuzGrid();
     }
   });
+};
+
+window.addEventListener('hashchange', syncFromHashNavigation);
+window.addEventListener('popstate', syncFromHashNavigation);
+window.addEventListener('pagehide', () => stopVerseAudio());
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) stopVerseAudio();
 });
+
+// Hook global untuk Android / WebView tombol kembali fisik
+window.__mushafStopAudio = () => stopVerseAudio();
+window.handleNativeBackPress = () => {
+  stopVerseAudio();
+  const openDialogs = [
+    els.qariDialog,
+    els.profileDialog,
+    els.rewardsDialog,
+    els.supportDialog,
+    els.winDialog,
+  ];
+  for (const d of openDialogs) {
+    if (d && d.open) {
+      d.close();
+      return 'handled';
+    }
+  }
+  if (els.viewGame && !els.viewGame.hidden) {
+    openJuzPages(state.activeJuz || 30, { pushHistory: false });
+    return 'handled';
+  }
+  if (els.viewPages && !els.viewPages.hidden) {
+    showView('home', { pushHistory: false });
+    return 'handled';
+  }
+  return 'exit';
+};
 
 // Unlock mobile/WebView audio on first user interaction
 document.addEventListener('pointerdown', unlockAudioSession, { once: true });

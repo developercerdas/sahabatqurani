@@ -1691,7 +1691,7 @@ dialog:has(.dialog-wide) {
   gap: 8px;
 }
 
-/* Support / Donation & Ad-Ready Slot */
+/* Kartu Bagikan & Informasi Aplikasi */
 .support-strip {
   margin-block-start: 20px;
   background: var(--surface);
@@ -1715,23 +1715,6 @@ dialog:has(.dialog-wide) {
 .support-copy span {
   font-size: 0.83rem;
   color: var(--muted);
-}
-
-.ad-banner-slot {
-  margin-block-start: 12px;
-  min-block-size: 56px;
-  border: 1.5px dashed var(--border);
-  border-radius: 14px;
-  display: grid;
-  place-items: center;
-  color: var(--muted);
-  font-size: 0.82rem;
-  font-weight: 700;
-  background: var(--surface-soft);
-}
-
-.ad-banner-slot[hidden] {
-  display: none;
 }
 
 .app-footer {
@@ -2063,4 +2046,302 @@ body[data-mushaf-theme="blossom"] .sambung-prompt-card {
   .mushaf-paper {
     padding: 14px 10px;
   }
+}
+
+/* ========================================================
+   Tampilan Ceria Ramah Anak, Tombol Putar/Stop Jelas & Qori
+   ======================================================== */
+.hero-kids-card {
+  background: linear-gradient(135deg, #E6F8EE 0%, #FFF7DB 58%, #EBF5FF 100%);
+  border: 2px solid #CDE5D3;
+  border-radius: 22px;
+  padding: 16px 18px;
+  box-shadow: 0 6px 20px rgba(14, 77, 55, 0.09);
+}
+
+.btn-resume {
+  background: linear-gradient(180deg, #169B66 0%, #0E6E47 100%);
+  color: #FFFFFF;
+  border: 0;
+  border-radius: 999px;
+  padding: 10px 18px;
+  font-weight: 800;
+  font-size: 0.9rem;
+  box-shadow: 0 4px 0 #08482E, 0 8px 16px rgba(14, 77, 55, 0.18);
+  transition: transform 0.1s ease, box-shadow 0.1s ease;
+}
+
+.btn-resume:active {
+  transform: translateY(2px);
+  box-shadow: 0 2px 0 #08482E;
+}
+
+.btn-quick-juz-hero {
+  background: linear-gradient(180deg, #FFE074 0%, #F2BA2E 100%);
+  color: #382500;
+  border: 0;
+  border-radius: 999px;
+  padding: 10px 16px;
+  font-weight: 800;
+  font-size: 0.86rem;
+  box-shadow: 0 4px 0 #C58A0F, 0 6px 14px rgba(197, 138, 15, 0.22);
+  transition: transform 0.1s ease, box-shadow 0.1s ease;
+}
+
+.btn-quick-juz-hero:active {
+  transform: translateY(2px);
+  box-shadow: 0 2px 0 #C58A0F;
+}
+
+.mode-controls-cluster {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.btn-qari-home,
+.btn-qari-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: #FFF9E6;
+  border: 2px solid #E5B94C;
+  color: #5C4104;
+  border-radius: 999px;
+  padding: 7px 14px;
+  font-weight: 800;
+  font-size: 0.84rem;
+  box-shadow: 0 3px 0 #DFC272;
+  transition: transform 0.1s ease;
+}
+
+.btn-qari-home:active,
+.btn-qari-pill:active {
+  transform: translateY(2px);
+  box-shadow: 0 1px 0 #DFC272;
+}
+
+/* Warna Ceria Masing-masing Kartu Mode Belajar Anak */
+.mode-card {
+  border-width: 2px;
+  box-shadow: 0 4px 0 #DDD6C5;
+}
+
+.mode-card:active {
+  transform: translateY(2px);
+  box-shadow: 0 2px 0 #DDD6C5;
+}
+
+.mode-card-ayat {
+  background: linear-gradient(135deg, #F3FCF7 0%, #FFFFFF 100%);
+  border-color: #B4E5C9;
+}
+
+.mode-card-sambung {
+  background: linear-gradient(135deg, #FFFBEF 0%, #FFFFFF 100%);
+  border-color: #F4D88A;
+}
+
+.mode-card-arti {
+  background: linear-gradient(135deg, #F1F9FF 0%, #FFFFFF 100%);
+  border-color: #BAE0FB;
+}
+
+.mode-card-baca {
+  background: linear-gradient(135deg, #F3FBF8 0%, #FFFFFF 100%);
+  border-color: #AEE2CD;
+}
+
+.mode-card.active {
+  background: linear-gradient(135deg, #E2F8EC 0%, #F5FFF9 100%);
+  border-color: var(--emerald);
+  box-shadow: 0 5px 0 var(--emerald), 0 10px 20px rgba(14, 77, 55, 0.14);
+}
+
+.mode-cta-chip {
+  display: inline-block;
+  font-style: normal;
+  margin-block-start: 4px;
+  font-size: 0.74rem;
+  font-weight: 800;
+  color: var(--emerald);
+}
+
+.btn-quick-fatihah {
+  background: #FFFFFF;
+  color: var(--emerald-dark);
+  border: 0;
+  border-radius: 999px;
+  padding: 8px 14px;
+  font-weight: 800;
+  font-size: 0.84rem;
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.14);
+}
+
+.juz-card.juz-featured {
+  background: linear-gradient(135deg, #FFFBEF 0%, #F3FCF7 100%);
+  border-color: var(--gold);
+  box-shadow: 0 4px 14px rgba(200, 150, 46, 0.15);
+}
+
+.pages-helper {
+  margin: 0 0 12px;
+  background: #FFF9E6;
+  border: 1.5px solid #F0D483;
+  color: #6B4D07;
+  padding: 10px 14px;
+  border-radius: 14px;
+  font-size: 0.88rem;
+  font-weight: 700;
+}
+
+.game-guide-banner {
+  background: linear-gradient(135deg, #EEF9F2 0%, #FFFBEB 100%);
+  border: 1.5px solid #CBE7D6;
+  color: var(--emerald-dark);
+  padding: 9px 14px;
+  border-radius: 14px;
+  font-size: 0.88rem;
+  font-weight: 700;
+  margin-block-end: 12px;
+}
+
+/* Tombol PLAY dan STOP super jelas & kontras */
+.audio-control-cluster {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.btn-audio-play {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  background: linear-gradient(180deg, #169B66 0%, #0E6E47 100%);
+  color: #FFFFFF;
+  border: 0;
+  border-radius: 999px;
+  padding: 7px 14px;
+  font-weight: 800;
+  font-size: 0.84rem;
+  box-shadow: 0 3px 0 #08482E;
+  transition: transform 0.1s ease, filter 0.15s ease;
+}
+
+.btn-audio-play:hover {
+  filter: brightness(1.06);
+}
+
+.btn-audio-play:active {
+  transform: translateY(2px);
+  box-shadow: 0 1px 0 #08482E;
+}
+
+.btn-audio-play.playing {
+  background: linear-gradient(180deg, #0D9488 0%, #0F766E 100%);
+  box-shadow: 0 3px 0 #094D47;
+}
+
+.btn-audio-play[data-playing-label="⏹ Stop"].playing {
+  background: linear-gradient(180deg, #D93848 0%, #B42333 100%);
+  box-shadow: 0 3px 0 #7E131F;
+}
+
+.btn-audio-stop {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  background: linear-gradient(180deg, #E54858 0%, #C42535 100%);
+  color: #FFFFFF;
+  border: 0;
+  border-radius: 999px;
+  padding: 7px 14px;
+  font-weight: 800;
+  font-size: 0.84rem;
+  box-shadow: 0 3px 0 #821420;
+  transition: transform 0.1s ease, opacity 0.15s ease;
+}
+
+.btn-audio-stop:disabled {
+  background: #EDE9DE;
+  color: #8E897E;
+  box-shadow: none;
+  cursor: default;
+  opacity: 0.82;
+}
+
+.btn-audio-stop:not(:disabled):active {
+  transform: translateY(2px);
+  box-shadow: 0 1px 0 #821420;
+}
+
+.btn-audio-stop.is-playing {
+  animation: stopPulse 1.4s ease-in-out infinite;
+}
+
+@keyframes stopPulse {
+  0%, 100% {
+    box-shadow: 0 3px 0 #821420, 0 0 0 0 rgba(229, 72, 88, 0.35);
+  }
+  50% {
+    box-shadow: 0 3px 0 #821420, 0 0 0 6px rgba(229, 72, 88, 0);
+  }
+}
+
+/* Daftar Qori Modal */
+.qari-list {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 10px;
+  max-block-size: 62dvh;
+  overflow-y: auto;
+  padding-inline-end: 4px;
+}
+
+.qari-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+  background: var(--surface-soft);
+  border: 1.5px solid var(--border);
+  border-radius: 16px;
+  padding: 12px 14px;
+}
+
+.qari-item.active {
+  background: var(--emerald-soft);
+  border-color: var(--emerald);
+  box-shadow: 0 4px 12px rgba(14, 77, 55, 0.1);
+}
+
+.qari-info {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-inline-size: 200px;
+  flex: 1;
+}
+
+.qari-info strong {
+  color: var(--emerald-dark);
+  font-size: 0.94rem;
+  font-weight: 800;
+}
+
+.qari-info span {
+  color: var(--muted);
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+.qari-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
 }

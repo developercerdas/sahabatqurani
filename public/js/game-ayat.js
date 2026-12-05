@@ -253,6 +253,7 @@ export function startAyatGame({
       hintHighlighted = false;
       updateProgress();
       if (cursor >= sequence.length) {
+        stopVerseAudio();
         playSfx('win');
         const stars =
           mistakes <= 2 && hintsUsed <= 1 ? 3 : mistakes <= 6 && hintsUsed <= 3 ? 2 : 1;

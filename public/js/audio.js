@@ -1,7 +1,89 @@
+const QARI_STORAGE_KEY = 'mushaf_cerdas_qari';
+
+export const QARI_LIST = [
+  {
+    id: 'alafasy',
+    name: 'Syaikh Mishary Rashid Alafasy',
+    shortName: 'Alafasy',
+    desc: 'Merdu, jernih & populer di seluruh dunia',
+    folder: 'Alafasy_128kbps',
+  },
+  {
+    id: 'minshawi_child',
+    name: 'Syaikh Al-Minshawi & Anak (Talaqqi)',
+    shortName: 'Minshawi Anak',
+    desc: 'Suara guru diikuti anak-anak · cocok untuk belajar',
+    folder: 'Minshawy_Teacher_128kbps',
+  },
+  {
+    id: 'muallim_husary',
+    name: 'Syaikh Al-Husary Muallim',
+    shortName: 'Husary Muallim',
+    desc: 'Pelan, jelas & tartil khusus hafalan pemula',
+    folder: 'Husary_Muallim_128kbps',
+  },
+  {
+    id: 'sudais',
+    name: 'Syaikh Abdurrahman As-Sudais',
+    shortName: 'As-Sudais',
+    desc: 'Imam Masjidil Haram · tegas & berwibawa',
+    folder: 'Abdurrahmaan_As-Sudais_192kbps',
+  },
+  {
+    id: 'muaiqly',
+    name: 'Syaikh Maher Al-Muaiqly',
+    shortName: 'Al-Muaiqly',
+    desc: 'Imam Masjidil Haram · tenang & sejuk',
+    folder: 'MaherAlMuaiqly128kbps',
+  },
+  {
+    id: 'ghamidi',
+    name: 'Syaikh Saad Al-Ghamidi',
+    shortName: 'Al-Ghamidi',
+    desc: 'Halus, lembut & menenangkan hati',
+    folder: 'Ghamadi_40kbps',
+  },
+  {
+    id: 'shatri',
+    name: 'Syaikh Abu Bakr Al-Shatri',
+    shortName: 'Al-Shatri',
+    desc: 'Lantang, syahdu & penuh penghayatan',
+    folder: 'Abu_Bakr_Ash-Shaatree_128kbps',
+  },
+  {
+    id: 'minshawi',
+    name: 'Syaikh Siddiq Al-Minshawi',
+    shortName: 'Al-Minshawi',
+    desc: 'Irama murattal klasik & tajwid mantap',
+    folder: 'Minshawy_Murattal_128kbps',
+  },
+  {
+    id: 'husary',
+    name: 'Syaikh Mahmud Khalil Al-Husary',
+    shortName: 'Al-Husary',
+    desc: 'Standar tajwid & makhraj huruf yang rapi',
+    folder: 'Husary_128kbps',
+  },
+  {
+    id: 'tunaiji',
+    name: 'Syaikh Khalifa Al-Tunaiji',
+    shortName: 'Al-Tunaiji',
+    desc: 'Jelas setiap huruf & mudah diikuti',
+    folder: 'khalefa_al_tunaiji_64kbps',
+  },
+];
+
+const QARI_MAP = new Map(QARI_LIST.map((q) => [q.id, q]));
+
+let selectedQariId = localStorage.getItem(QARI_STORAGE_KEY) || 'alafasy';
+if (!QARI_MAP.has(selectedQariId)) selectedQariId = 'alafasy';
+
 let audioCtx = null;
 let soundEnabled = true;
 let voiceGender = 'laki'; // 'laki' | 'perempuan'
 let sharedAudio = null;
+let mediaBoostReady = false;
+let mediaBoostFailed = false;
 let activeAudioBtn = null;
 let activeUtterance = null;
 let onStopCallback = null;
@@ -9,7 +91,48 @@ let correctionTimer = null;
 let speechPollTimer = null;
 let playbackEpoch = 0;
 let audioUnlocked = false;
+let isPlayingNow = false;
 const activeOscs = new Set();
+const playbackListeners = new Set();
+
+function notifyPlaybackState(playing) {
+  isPlayingNow = Boolean(playing);
+  for (const listener of playbackListeners) {
+    try {
+      listener(isPlayingNow);
+    } catch {
+      // ignore listener errors
+    }
+  }
+}
+
+export function onPlaybackStateChange(listener) {
+  if (typeof listener !== 'function') return () => {};
+  playbackListeners.add(listener);
+  listener(isPlayingNow);
+  return () => playbackListeners.delete(listener);
+}
+
+export function isVerseAudioPlaying() {
+  return isPlayingNow;
+}
+
+export function getSelectedQari() {
+  return QARI_MAP.get(selectedQariId) || QARI_LIST[0];
+}
+
+export function setSelectedQari(qariId) {
+  if (!QARI_MAP.has(qariId)) return getSelectedQari();
+  selectedQariId = qariId;
+  localStorage.setItem(QARI_STORAGE_KEY, qariId);
+  return getSelectedQari();
+}
+
+export function buildVerseAudioUrl(surahNumber, verseNumber, qariId = selectedQariId) {
+  const qari = QARI_MAP.get(qariId) || QARI_LIST[0];
+  const file = `${String(surahNumber).padStart(3, '0')}${String(verseNumber).padStart(3, '0')}.mp3`;
+  return `https://everyayah.com/data/${qari.folder}/${file}`;
+}
 
 function getCtx() {
   if (!audioCtx) {
@@ -22,10 +145,42 @@ function getCtx() {
   return audioCtx;
 }
 
+function setupAudioBoost(el) {
+  if (mediaBoostReady || mediaBoostFailed) return;
+  try {
+    const ctx = getCtx();
+    if (!ctx || typeof ctx.createMediaElementSource !== 'function') return;
+    const source = ctx.createMediaElementSource(el);
+    const gain = ctx.createGain();
+    // Clean +2.35x loudness boost so quiet MP3 recitations sound loud & clear on mobile speakers
+    gain.gain.value = 2.35;
+
+    if (typeof ctx.createDynamicsCompressor === 'function') {
+      const compressor = ctx.createDynamicsCompressor();
+      compressor.threshold.setValueAtTime(-7, ctx.currentTime);
+      compressor.knee.setValueAtTime(8, ctx.currentTime);
+      compressor.ratio.setValueAtTime(10, ctx.currentTime);
+      compressor.attack.setValueAtTime(0.003, ctx.currentTime);
+      compressor.release.setValueAtTime(0.15, ctx.currentTime);
+      source.connect(gain);
+      gain.connect(compressor);
+      compressor.connect(ctx.destination);
+    } else {
+      source.connect(gain);
+      gain.connect(ctx.destination);
+    }
+    mediaBoostReady = true;
+  } catch {
+    mediaBoostFailed = true;
+  }
+}
+
 function getSharedAudio() {
   if (!sharedAudio) {
     sharedAudio = new Audio();
+    sharedAudio.crossOrigin = 'anonymous';
     sharedAudio.preload = 'auto';
+    sharedAudio.volume = 1.0;
   }
   return sharedAudio;
 }
@@ -37,6 +192,8 @@ export function unlockAudioSession() {
   audioUnlocked = true;
   try {
     const el = getSharedAudio();
+    setupAudioBoost(el);
+    el.volume = 1.0;
     // Tiny silent WAV data URI to satisfy mobile browser gesture unlock synchronously
     el.src =
       'data:audio/wav;base64,UklGRigAAABXQVZFZm10IBIAAAABAAEARKwAAIhYAQACABAAAABkYXRhAgAAAAEA';
@@ -52,16 +209,26 @@ export function unlockAudioSession() {
   }
 }
 
-function buildAudioFallbacks(url) {
+function buildAudioFallbacks(url, overrideQariId = null) {
   if (!url) return [];
-  const list = [url];
-  // If verses.quran.com/Alafasy/mp3/SSSVVV.mp3 fails, fallback to audio.qurancdn.com & everyayah.com
-  const match = url.match(/\/Alafasy\/mp3\/(\d{6}\.mp3)$/);
-  if (match) {
-    list.push(`https://audio.qurancdn.com/Alafasy/mp3/${match[1]}`);
-    list.push(`https://everyayah.com/data/Alafasy_128kbps/${match[1]}`);
+  const qari = QARI_MAP.get(overrideQariId || selectedQariId) || QARI_LIST[0];
+  const fileMatch = url.match(/\/(\d{6}\.mp3)$/);
+
+  if (fileMatch) {
+    const file = fileMatch[1];
+    if (qari.id === 'alafasy') {
+      return [
+        `https://everyayah.com/data/${qari.folder}/${file}`,
+        url,
+        `https://audio.qurancdn.com/Alafasy/mp3/${file}`,
+      ];
+    }
+    return [
+      `https://everyayah.com/data/${qari.folder}/${file}`,
+      `https://verses.quran.com/Alafasy/mp3/${file}`,
+    ];
   }
-  return list;
+  return [url];
 }
 
 export function setSoundEnabled(enabled) {
@@ -93,7 +260,7 @@ function stopSfxNodes() {
   activeOscs.clear();
 }
 
-function playTone(freq, duration, type = 'sine', delay = 0, gainVal = 0.13) {
+function playTone(freq, duration, type = 'sine', delay = 0, gainVal = 0.34) {
   if (!soundEnabled) return;
   const ctx = getCtx();
   if (!ctx) return;
@@ -121,19 +288,39 @@ export function playSfx(kind) {
   if (!soundEnabled) return;
   stopSfxNodes();
   if (kind === 'correct') {
-    playTone(587.33, 0.09, 'triangle', 0, 0.12);
-    playTone(880, 0.11, 'triangle', 0.07, 0.12);
+    playTone(587.33, 0.09, 'triangle', 0, 0.36);
+    playTone(880, 0.11, 'triangle', 0.07, 0.38);
   } else if (kind === 'wrong') {
-    playTone(210, 0.12, 'triangle', 0, 0.1);
-    playTone(165, 0.14, 'triangle', 0.09, 0.09);
+    playTone(210, 0.12, 'triangle', 0, 0.32);
+    playTone(165, 0.14, 'triangle', 0.09, 0.3);
   } else if (kind === 'hint') {
-    playTone(740, 0.09, 'sine', 0, 0.11);
-    playTone(1046.5, 0.14, 'sine', 0.07, 0.11);
+    playTone(740, 0.09, 'sine', 0, 0.34);
+    playTone(1046.5, 0.14, 'sine', 0.07, 0.36);
   } else if (kind === 'win') {
-    playTone(523.25, 0.13, 'triangle', 0, 0.14);
-    playTone(659.25, 0.13, 'triangle', 0.1, 0.14);
-    playTone(783.99, 0.13, 'triangle', 0.2, 0.14);
-    playTone(1046.5, 0.32, 'triangle', 0.3, 0.16);
+    playTone(523.25, 0.13, 'triangle', 0, 0.38);
+    playTone(659.25, 0.13, 'triangle', 0.1, 0.38);
+    playTone(783.99, 0.13, 'triangle', 0.2, 0.38);
+    playTone(1046.5, 0.32, 'triangle', 0.3, 0.42);
+  }
+}
+
+function setButtonPlayingUI(btn, playing) {
+  if (!btn) return;
+  if (playing) {
+    if (!btn.dataset.idleLabel && btn.dataset.swapLabel !== 'false') {
+      btn.dataset.idleLabel = btn.textContent;
+    }
+    btn.classList.add('playing');
+    btn.setAttribute('aria-pressed', 'true');
+    if (btn.dataset.swapLabel !== 'false') {
+      btn.textContent = btn.dataset.playingLabel || '⏹ Stop';
+    }
+  } else {
+    btn.classList.remove('playing');
+    btn.setAttribute('aria-pressed', 'false');
+    if (btn.dataset.swapLabel !== 'false' && btn.dataset.idleLabel) {
+      btn.textContent = btn.dataset.idleLabel;
+    }
   }
 }
 
@@ -168,9 +355,10 @@ export function stopVerseAudio({ keepSfx = false } = {}) {
     }
   }
   if (activeAudioBtn) {
-    activeAudioBtn.classList.remove('playing');
+    setButtonPlayingUI(activeAudioBtn, false);
     activeAudioBtn = null;
   }
+  notifyPlaybackState(false);
   if (onStopCallback) {
     const cb = onStopCallback;
     onStopCallback = null;
@@ -178,11 +366,17 @@ export function stopVerseAudio({ keepSfx = false } = {}) {
   }
 }
 
-function startAudioFile(url, epoch, onEndedCb, onFailCb) {
+function startAudioFile(url, epoch, onEndedCb, onFailCb, overrideQariId = null) {
   if (!soundEnabled || !url || epoch !== playbackEpoch) return;
-  const candidates = buildAudioFallbacks(url);
+  const ctx = getCtx();
+  if (ctx && ctx.state === 'suspended') {
+    ctx.resume().catch(() => {});
+  }
+  const candidates = buildAudioFallbacks(url, overrideQariId);
   let attemptIdx = 0;
   const el = getSharedAudio();
+  setupAudioBoost(el);
+  el.volume = 1.0;
 
   const tryNext = () => {
     if (epoch !== playbackEpoch) return;
@@ -217,13 +411,28 @@ export function playQuickAudio(url, delayMs = 0) {
   if (!soundEnabled || !url) return;
   stopVerseAudio({ keepSfx: delayMs > 0 });
   const myEpoch = playbackEpoch;
+  notifyPlaybackState(true);
+
+  const runPlay = () => {
+    startAudioFile(
+      url,
+      myEpoch,
+      () => {
+        if (myEpoch === playbackEpoch) notifyPlaybackState(false);
+      },
+      () => {
+        if (myEpoch === playbackEpoch) notifyPlaybackState(false);
+      }
+    );
+  };
+
   if (delayMs > 0) {
     correctionTimer = setTimeout(() => {
       correctionTimer = null;
-      startAudioFile(url, myEpoch);
+      runPlay();
     }, delayMs);
   } else {
-    startAudioFile(url, myEpoch);
+    runPlay();
   }
 }
 
@@ -245,12 +454,17 @@ export function speakCorrection(indonesianPhrase, arabicAudioUrl) {
   if (!soundEnabled) return;
   stopVerseAudio({ keepSfx: true });
   const myEpoch = playbackEpoch;
+  notifyPlaybackState(true);
+
+  const onArabicDone = () => {
+    if (myEpoch === playbackEpoch) notifyPlaybackState(false);
+  };
 
   const scheduleArabic = (gapMs = 350) => {
     if (myEpoch !== playbackEpoch) return;
     correctionTimer = setTimeout(() => {
       correctionTimer = null;
-      startAudioFile(arabicAudioUrl, myEpoch);
+      startAudioFile(arabicAudioUrl, myEpoch, onArabicDone, onArabicDone);
     }, gapMs);
   };
 
@@ -283,6 +497,7 @@ export function speakCorrection(indonesianPhrase, arabicAudioUrl) {
           activeUtterance = utter;
           utter.voice = indoVoice;
           utter.lang = indoVoice.lang;
+          utter.volume = 1.0;
           utter.rate = 0.98;
           utter.pitch = voiceGender === 'perempuan' ? 1.18 : 0.88;
           utter.onend = finishSpeech;
@@ -309,11 +524,11 @@ export function speakCorrection(indonesianPhrase, arabicAudioUrl) {
       }
     }
 
-    startAudioFile(arabicAudioUrl, myEpoch);
+    startAudioFile(arabicAudioUrl, myEpoch, onArabicDone, onArabicDone);
   }, 380);
 }
 
-export function toggleVerseAudio(url, buttonEl) {
+export function toggleVerseAudio(url, buttonEl, overrideQariId = null) {
   unlockAudioSession();
   if (!url) return;
   const el = getSharedAudio();
@@ -325,13 +540,15 @@ export function toggleVerseAudio(url, buttonEl) {
   stopVerseAudio();
   const myEpoch = playbackEpoch;
   activeAudioBtn = buttonEl || null;
-  if (activeAudioBtn) activeAudioBtn.classList.add('playing');
+  setButtonPlayingUI(activeAudioBtn, true);
+  notifyPlaybackState(true);
 
   startAudioFile(
     url,
     myEpoch,
     () => stopVerseAudio(),
-    () => stopVerseAudio()
+    () => stopVerseAudio(),
+    overrideQariId
   );
 }
 
@@ -357,7 +574,8 @@ export function toggleVersePlaylist(verses, startIndex = 0, buttonEl, onVerseCha
   };
 
   activeAudioBtn = buttonEl || null;
-  if (activeAudioBtn) activeAudioBtn.classList.add('playing');
+  setButtonPlayingUI(activeAudioBtn, true);
+  notifyPlaybackState(true);
 
   const playNext = () => {
     if (cancelled || myEpoch !== playbackEpoch || current >= verses.length) {

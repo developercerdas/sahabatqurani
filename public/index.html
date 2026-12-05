@@ -62,7 +62,7 @@
             <span id="sound-icon" aria-hidden="true">🔊</span>
           </button>
 
-          <button type="button" id="btn-support" class="icon-circle-btn heart-btn" title="Dukung & Donasi" aria-label="Buka halaman dukungan dan donasi">
+          <button type="button" id="btn-support" class="icon-circle-btn heart-btn" title="Bagikan & Info" aria-label="Buka menu bagikan aplikasi dan informasi">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="#FB7185" stroke="#E11D48" stroke-width="1.5" aria-hidden="true"><path d="M12 20.5s-7-4.6-9.2-8.7C1.1 8.5 3 4.5 6.8 4.5c2 0 3.7 1.1 5.2 2.8 1.5-1.7 3.2-2.8 5.2-2.8 3.8 0 5.7 4 4 7.3-2.2 4.1-9.2 8.7-9.2 8.7Z"/></svg>
           </button>
 
@@ -76,7 +76,7 @@
     <main class="main-container">
       <!-- VIEW 1: Beranda -->
       <section id="view-home" class="view active" aria-labelledby="home-title">
-        <div class="streak-bar" aria-label="Taman Kebaikan dan Misi Harian">
+        <div class="streak-bar hero-kids-card" aria-label="Taman Kebaikan dan Misi Harian">
           <div class="garden-cluster">
             <span id="garden-icon" class="garden-badge" aria-hidden="true">🌱</span>
             <div class="garden-copy">
@@ -87,30 +87,36 @@
           <div class="streak-actions">
             <span class="streak-chip">🔥 Rutin: <strong id="streak-days">0</strong> hari</span>
             <span class="streak-chip">🎯 Hari ini: <strong id="today-count">0</strong>/<span id="daily-goal">1</span></span>
-            <button type="button" id="btn-resume-last" class="btn-resume">Lanjutkan Hal 1 →</button>
+            <button type="button" id="btn-jump-juz30-hero" class="btn-quick-juz-hero">🌟 Juz 30 (Surah Pendek)</button>
+            <button type="button" id="btn-resume-last" class="btn-resume">▶ Mulai Hal 1 →</button>
           </div>
         </div>
 
         <div class="mode-panel">
           <div class="mode-header-row">
             <div>
-              <p class="eyebrow">LATIHAN HAFALAN, KUIS & BACAAN</p>
-              <h1 id="home-title" class="panel-title">Pilih Cara Belajar</h1>
+              <p class="eyebrow">LANGKAH 1 · PILIH PERMAINAN SERU</p>
+              <h1 id="home-title" class="panel-title">Mau Main Yang Mana?</h1>
             </div>
-            <div class="level-switch" role="group" aria-label="Pilih Tahap Kesulitan">
-              <button type="button" class="level-btn active" data-level="1">
-                Tahap 1 <small>Pakai bayangan</small>
+            <div class="mode-controls-cluster">
+              <button type="button" id="btn-qari-home" class="btn-qari-home" title="Pilih suara Qori murottal">
+                🎙️ Qori: <strong id="home-qari-name">Alafasy</strong> ▾
               </button>
-              <button type="button" class="level-btn" data-level="2">
-                Tahap 2 <small>Hafalan kosong</small>
-              </button>
+              <div class="level-switch" role="group" aria-label="Pilih Tingkat Kesulitan">
+                <button type="button" class="level-btn active" data-level="1">
+                  🐣 Mudah <small>Ada bayangan</small>
+                </button>
+                <button type="button" class="level-btn" data-level="2">
+                  🦁 Hebat <small>Tanpa bayangan</small>
+                </button>
+              </div>
             </div>
           </div>
 
           <div class="mode-cards" role="group" aria-label="Pilih Cara Belajar">
-            <button type="button" class="mode-card active" data-mode="ayat">
+            <button type="button" class="mode-card mode-card-ayat active" data-mode="ayat">
               <span class="mode-emoji tone-emerald" aria-hidden="true">
-                <svg width="30" height="30" viewBox="0 0 32 32" fill="none">
+                <svg width="32" height="32" viewBox="0 0 32 32" fill="none">
                   <path d="M5 7.5C5 6.1 6.1 5 7.5 5H15v20H7.5A2.5 2.5 0 0 0 5 27.5v-20Z" fill="#34D399" stroke="#065F46" stroke-width="1.6"/>
                   <path d="M27 7.5C27 6.1 25.9 5 24.5 5H17v20h7.5A2.5 2.5 0 0 1 27 27.5v-20Z" fill="#A7F3D0" stroke="#065F46" stroke-width="1.6"/>
                   <path d="M20 5v8l2-1.5L24 13V5" fill="#FBBF24" stroke="#B45309" stroke-width="1.2"/>
@@ -119,26 +125,28 @@
                 </svg>
               </span>
               <span class="mode-info">
-                <strong>Susun Ayat</strong>
+                <strong>🧩 Susun Ayat</strong>
                 <span>Ketuk kata Arab ke halaman Mushaf Madinah</span>
+                <em class="mode-cta-chip">Mainkan sekarang →</em>
               </span>
             </button>
-            <button type="button" class="mode-card" data-mode="sambung">
+            <button type="button" class="mode-card mode-card-sambung" data-mode="sambung">
               <span class="mode-emoji tone-gold" aria-hidden="true">
-                <svg width="30" height="30" viewBox="0 0 32 32" fill="none">
+                <svg width="32" height="32" viewBox="0 0 32 32" fill="none">
                   <path d="M6 10a2 2 0 0 1 2-2h4a2.2 2.2 0 0 1 4.4 0H20a2 2 0 0 1 2 2v4a2.2 2.2 0 0 1 0 4.4V22a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2V10Z" fill="#FCD34D" stroke="#B45309" stroke-width="1.6"/>
                   <circle cx="24" cy="9" r="3" fill="#34D399" stroke="#065F46" stroke-width="1.4"/>
                   <path d="M11 16h6m-3-3v6" stroke="#92400E" stroke-width="2" stroke-linecap="round"/>
                 </svg>
               </span>
               <span class="mode-info">
-                <strong>Sambung Ayat</strong>
-                <span>Kuis cepat pilih lanjutan ayat berikutnya</span>
+                <strong>🚂 Sambung Ayat</strong>
+                <span>Seret atau ketuk lanjutan ayat berikutnya</span>
+                <em class="mode-cta-chip">Mainkan sekarang →</em>
               </span>
             </button>
-            <button type="button" class="mode-card" data-mode="arti">
+            <button type="button" class="mode-card mode-card-arti" data-mode="arti">
               <span class="mode-emoji tone-teal" aria-hidden="true">
-                <svg width="30" height="30" viewBox="0 0 32 32" fill="none">
+                <svg width="32" height="32" viewBox="0 0 32 32" fill="none">
                   <path d="M16 4a8.5 8.5 0 0 0-5.2 15.2c.8.6 1.2 1.4 1.2 2.3V23h8v-1.5c0-.9.4-1.7 1.2-2.3A8.5 8.5 0 0 0 16 4Z" fill="#38BDF8" stroke="#0369A1" stroke-width="1.6"/>
                   <rect x="12.5" y="23.5" width="7" height="3.5" rx="1.5" fill="#FBBF24" stroke="#B45309" stroke-width="1.4"/>
                   <path d="M16 9v5m-2.5-2.5h5" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round"/>
@@ -147,13 +155,14 @@
                 </svg>
               </span>
               <span class="mode-info">
-                <strong>Susun Arti</strong>
-                <span>Susun terjemahan Indonesia berurutan</span>
+                <strong>💡 Susun Arti</strong>
+                <span>Susun arti Bahasa Indonesia berurutan</span>
+                <em class="mode-cta-chip">Mainkan sekarang →</em>
               </span>
             </button>
-            <button type="button" class="mode-card" data-mode="baca">
+            <button type="button" class="mode-card mode-card-baca" data-mode="baca">
               <span class="mode-emoji tone-slate" aria-hidden="true">
-                <svg width="30" height="30" viewBox="0 0 32 32" fill="none">
+                <svg width="32" height="32" viewBox="0 0 32 32" fill="none">
                   <path d="M16 5c-4.5 3.5-7.5 7.5-7.5 11.5h15C23.5 12.5 20.5 8.5 16 5Z" fill="#10B981" stroke="#065F46" stroke-width="1.6"/>
                   <rect x="6" y="16.5" width="20" height="10.5" rx="2.5" fill="#FEF3C7" stroke="#B45309" stroke-width="1.6"/>
                   <path d="M13 27v-5a3 3 0 0 1 6 0v5" fill="#065F46"/>
@@ -161,23 +170,25 @@
                 </svg>
               </span>
               <span class="mode-info">
-                <strong>Baca Mushaf</strong>
-                <span>Baca satu halaman penuh + terjemahan & murottal</span>
+                <strong>🎧 Baca Mushaf</strong>
+                <span>Baca satu halaman + dengarkan suara Qori</span>
+                <em class="mode-cta-chip">Buka bacaan →</em>
               </span>
             </button>
           </div>
         </div>
 
-        <section class="juz-panel" aria-labelledby="juz-panel-title">
+        <section class="juz-panel" id="juz-section" aria-labelledby="juz-panel-title">
           <div class="juz-panel-header">
             <div>
-              <h2 id="juz-panel-title">Pilih Juz atau Surah</h2>
-              <p id="progress-label" class="progress-subtitle">Capaian: Susun Ayat · Tahap 1</p>
+              <h2 id="juz-panel-title">Langkah 2 · Pilih Juz atau Surah</h2>
+              <p id="progress-label" class="progress-subtitle">Capaian: Susun Ayat · Mudah</p>
             </div>
             <div class="catalog-tabs" role="tablist" aria-label="Pilih tampilan daftar">
+              <button type="button" id="btn-jump-fatihah" class="btn-quick-fatihah">📖 Al-Fatihah</button>
+              <button type="button" id="btn-jump-juz30" class="btn-quick-juz">🌟 Juz 30</button>
               <button type="button" id="tab-juz" class="catalog-tab active" role="tab" aria-selected="true">30 Juz</button>
               <button type="button" id="tab-surah" class="catalog-tab" role="tab" aria-selected="false">114 Surah</button>
-              <button type="button" id="btn-jump-juz30" class="btn-quick-juz">Juz 30 →</button>
             </div>
           </div>
 
@@ -193,28 +204,26 @@
           </div>
         </section>
 
-        <!-- Kartu Dukungan & Donasi -->
-        <aside class="support-strip" aria-label="Dukungan Pengembangan">
+        <!-- Kartu Bagikan Kebaikan & Informasi Aplikasi -->
+        <aside class="support-strip" aria-label="Bagikan dan Informasi Aplikasi">
           <div class="support-copy">
-            <strong>Dukung Dakwah & Pengembangan Mushaf Cerdas</strong>
+            <strong>Bagikan Kebaikan Mushaf Cerdas</strong>
             <span>Dikembangkan oleh Developer Cerdas · CV. Istana Barcode Computer</span>
           </div>
-          <button type="button" id="btn-open-support-card" class="btn-primary-pill">❤️ Donasi / Iklan</button>
+          <button type="button" id="btn-open-support-card" class="btn-primary-pill">🌿 Bagikan &amp; Info</button>
         </aside>
-        <div id="ad-banner-slot" class="ad-banner-slot" hidden aria-label="Ruang Iklan Dukungan">
-          Ruang Iklan Dukungan (otomatis tampil di versi Android)
-        </div>
       </section>
 
       <!-- VIEW 2: Daftar Halaman -->
       <section id="view-pages" class="view" hidden aria-labelledby="pages-view-title">
         <div class="subview-header">
-          <button type="button" id="btn-back-juz" class="btn-back">← Semua Juz</button>
+          <button type="button" id="btn-back-juz" class="btn-back">← Kembali</button>
           <div class="subview-title-wrap">
             <h1 id="pages-view-title">Juz 30</h1>
-            <p id="pages-view-sub" class="muted-sub">Susun Ayat · Tahap 1</p>
+            <p id="pages-view-sub" class="muted-sub">Susun Ayat · Mudah</p>
           </div>
         </div>
+        <p class="pages-helper">👆 Ketuk salah satu kartu halaman di bawah untuk mulai bermain &amp; menghafal!</p>
         <div id="pages-grid" class="pages-grid"></div>
       </section>
 
@@ -222,27 +231,39 @@
       <section id="view-game" class="view" hidden aria-labelledby="game-surah-title">
         <div class="game-top-bar">
           <div class="game-nav-cluster">
-            <button type="button" id="btn-back-pages" class="btn-back-compact" aria-label="Kembali ke daftar halaman">← Daftar</button>
+            <button type="button" id="btn-back-pages" class="btn-back-compact" aria-label="Kembali ke daftar halaman">← Kembali</button>
             <button type="button" id="btn-prev-page" class="btn-back-compact" title="Halaman sebelumnya" aria-label="Halaman sebelumnya">‹ Hal</button>
-            <button type="button" id="btn-next-page" class="btn-next-compact" title="Lanjut halaman berikutnya" aria-label="Lanjut halaman berikutnya">Lanjut Hal →</button>
+            <button type="button" id="btn-next-page" class="btn-next-compact" title="Lanjut halaman berikutnya" aria-label="Lanjut halaman berikutnya">Lanjut →</button>
           </div>
           <div class="game-title-box">
             <h1 id="game-surah-title" class="game-surah-latin">An-Naba' · hal 582</h1>
             <span id="game-surah-arabic" class="game-surah-arabic" dir="rtl" lang="ar">النبأ</span>
           </div>
           <div class="game-meta-actions">
-            <button type="button" id="btn-game-level-toggle" class="btn-level-pill" title="Ganti tahap bayangan atau kosong">
-              Tahap 1: Bayangan
+            <button type="button" id="btn-game-level-toggle" class="btn-level-pill" title="Ganti tingkat mudah atau hebat">
+              🐣 Mudah
             </button>
             <span id="game-progress-text" class="progress-chip">0/0</span>
-            <button type="button" id="btn-play-page-audio" class="btn-audio-pill" title="Putar murottal ayat aktif">
-              <span aria-hidden="true">🎧</span> Murottal
+            <button type="button" id="btn-qari-picker" class="btn-qari-pill" title="Pilih Qori Murottal">
+              🎙️ <span id="active-qari-short">Alafasy</span> ▾
             </button>
+            <div class="audio-control-cluster" role="group" aria-label="Kontrol Audio Murottal">
+              <button type="button" id="btn-play-page-audio" class="btn-audio-play" data-swap-label="false" title="Putar suara murottal">
+                ▶ Putar
+              </button>
+              <button type="button" id="btn-stop-page-audio" class="btn-audio-stop" title="Hentikan semua suara yang sedang diputar" disabled>
+                ⏹ Stop
+              </button>
+            </div>
           </div>
         </div>
 
         <div class="game-progress-track" aria-hidden="true">
           <div id="game-progress-fill" class="game-progress-fill"></div>
+        </div>
+
+        <div id="game-guide-banner" class="game-guide-banner" role="note">
+          🧩 Ketuk potongan kata Arab di bawah sesuai urutan ayat di mushaf!
         </div>
 
         <!-- Mode Susun Ayat Canvas -->
@@ -352,22 +373,39 @@
     </div>
   </dialog>
 
-  <!-- Native Modal: Support & Donation / Rewarded Ad -->
+  <!-- Native Modal: Bagikan Aplikasi, Nilai di Play Store & Info Pengembang -->
   <dialog id="support-dialog" closedby="any" aria-labelledby="support-dialog-title">
     <div class="dialog-card dialog-center">
       <div class="dialog-head">
-        <h1 id="support-dialog-title">❤️ Dukung Mushaf Cerdas</h1>
+        <h1 id="support-dialog-title">🌿 Bagikan &amp; Info Mushaf Cerdas</h1>
         <form method="dialog">
-          <button type="submit" class="dialog-close" aria-label="Tutup dialog dukungan">✕</button>
+          <button type="submit" class="dialog-close" aria-label="Tutup dialog informasi">✕</button>
         </form>
       </div>
       <p class="dialog-desc">
-        Aplikasi ini gratis dan bersih tanpa iklan di area membaca agar hafalan tetap fokus. Anda dapat mendukung Developer Cerdas · CV. Istana Barcode Computer secara sukarela:
+        Aplikasi ini gratis, ramah anak, dan bersih tanpa iklan agar belajar Al-Qur'an tetap fokus. Bantu sebarkan manfaatnya bersama Developer Cerdas · CV. Istana Barcode Computer:
       </p>
       <div class="win-actions">
-        <button type="button" id="btn-watch-ad-support" class="btn-primary-pill">📺 Tonton Iklan Sukarela untuk Donasi</button>
+        <button type="button" id="btn-share-app" class="btn-primary-pill">📲 Bagikan ke Keluarga &amp; TPQ</button>
+        <a href="https://play.google.com/store/apps/details?id=com.developercerdas.mushafcerdas" target="_blank" rel="noopener noreferrer" class="btn-ghost-pill" style="text-decoration: none;">⭐ Beri Penilaian di Play Store</a>
         <a href="landing.html" class="btn-ghost-pill" style="text-decoration: none;">ℹ️ Tentang Developer Cerdas</a>
       </div>
+    </div>
+  </dialog>
+
+  <!-- Native Modal: Menu Memilih Qori -->
+  <dialog id="qari-dialog" closedby="any" aria-labelledby="qari-dialog-title">
+    <div class="dialog-card dialog-wide">
+      <div class="dialog-head">
+        <h1 id="qari-dialog-title">🎙️ Pilih Suara Qori Murottal</h1>
+        <form method="dialog">
+          <button type="submit" class="dialog-close" aria-label="Tutup menu Qori">✕</button>
+        </form>
+      </div>
+      <p class="dialog-desc">
+        Pilih Qori favoritmu! Tekan <strong>▶ Tes Suara</strong> untuk mendengar contoh bacaan Al-Fatihah sebelum memilih.
+      </p>
+      <div id="qari-list" class="qari-list"></div>
     </div>
   </dialog>
 

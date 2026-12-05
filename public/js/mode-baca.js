@@ -1,4 +1,4 @@
-import { toggleVersePlaylist, stopVerseAudio } from './audio.js';
+import { toggleVersePlaylist, stopVerseAudio, onPlaybackStateChange } from './audio.js';
 
 const BASMALAH_TEXT = 'بِسْمِ ٱللَّهِ ٱلرَّحْمَـٰنِ ٱلرَّحِيمِ';
 
@@ -44,8 +44,22 @@ export function renderBacaMushaf({
 
   const autoPlayBtn = document.createElement('button');
   autoPlayBtn.type = 'button';
-  autoPlayBtn.className = 'btn-audio-pill';
-  autoPlayBtn.textContent = '🎧 Putar Berurutan';
+  autoPlayBtn.className = 'btn-audio-play';
+  autoPlayBtn.textContent = '▶ Putar Berurutan';
+  autoPlayBtn.dataset.playingLabel = '🔊 Sedang Memutar';
+
+  const stopPlayBtn = document.createElement('button');
+  stopPlayBtn.type = 'button';
+  stopPlayBtn.className = 'btn-audio-stop';
+  stopPlayBtn.textContent = '⏹ Stop Audio';
+  stopPlayBtn.disabled = true;
+  stopPlayBtn.addEventListener('click', () => stopVerseAudio());
+
+  onPlaybackStateChange((playing) => {
+    if (document.body.contains(stopPlayBtn)) {
+      stopPlayBtn.disabled = !playing;
+    }
+  });
 
   const transToggleBtn = document.createElement('button');
   transToggleBtn.type = 'button';
@@ -63,6 +77,7 @@ export function renderBacaMushaf({
   testMemoryBtn.textContent = '🎯 Uji Hafalan Halaman Ini';
 
   actionBar.appendChild(autoPlayBtn);
+  actionBar.appendChild(stopPlayBtn);
   actionBar.appendChild(transToggleBtn);
   actionBar.appendChild(markReadBtn);
   actionBar.appendChild(testMemoryBtn);
@@ -147,7 +162,7 @@ export function renderBacaMushaf({
     label.textContent = `${v.surah_name} : ${v.verse_number}`;
     const play = document.createElement('button');
     play.type = 'button';
-    play.className = 'btn-audio-pill';
+    play.className = 'btn-audio-play';
     play.textContent = '▶ Putar Mulai Sini';
     play.addEventListener('click', () =>
       toggleVersePlaylist(verses, idx, autoPlayBtn, highlightActiveVerse)

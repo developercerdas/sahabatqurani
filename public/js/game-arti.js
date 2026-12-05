@@ -104,8 +104,9 @@ export function startArtiGame({
 
     const playBtn = document.createElement('button');
     playBtn.type = 'button';
-    playBtn.className = 'btn-audio-pill';
-    playBtn.textContent = '🎧 Dengarkan';
+    playBtn.className = 'btn-audio-play';
+    playBtn.textContent = '▶ Putar Ayat';
+    playBtn.dataset.playingLabel = '⏹ Stop';
     playBtn.title = `Putar audio ayat ${verse.verse_number}`;
     playBtn.addEventListener('click', () => toggleVerseAudio(verse.audio_url, playBtn));
 
