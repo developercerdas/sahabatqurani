@@ -1,4 +1,4 @@
-import { playSfx, playQuickAudio, speakCorrection, toggleVerseAudio, stopVerseAudio } from './audio.js';
+import { playSfx, playQuickAudio, speakPraise, speakCorrection, toggleVerseAudio, stopVerseAudio } from './audio.js';
 import { showFriendlyCoach } from './coach.js';
 import { attachTileDrag } from './drag.js';
 
@@ -165,17 +165,22 @@ export function startAyatGame({
       const handleSelectWord = () => {
         if (tileToken.text_uthmani === currentToken.text_uthmani) {
           const isPageDone = cursor + 1 >= sequence.length;
+          const nextCombo = combo + 1;
+          let praiseShown = null;
           if (!isPageDone) {
             playSfx('correct');
             const nextToken = sequence[cursor + 1];
             const isEndOfVerse = !nextToken || nextToken.verse_key !== currentToken.verse_key;
             const verseAudio = verseAudioMap.get(currentToken.verse_key);
             const wordAudio = resolveWordAudio(currentToken.audio_url);
-            // Wait 260ms after chime so SFX and Arabic recitation never overlap
-            playQuickAudio(
-              isEndOfVerse ? (verseAudio || wordAudio) : (wordAudio || verseAudio),
-              260
-            );
+            const targetAudio = isEndOfVerse ? (verseAudio || wordAudio) : (wordAudio || verseAudio);
+
+            if (isEndOfVerse || nextCombo % 5 === 0) {
+              praiseShown = speakPraise(targetAudio);
+            } else {
+              // Wait 260ms after chime so SFX and Arabic recitation never overlap
+              playQuickAudio(targetAudio, 260);
+            }
           }
 
           const slot = slotEls.get(cursor);
@@ -185,18 +190,22 @@ export function startAyatGame({
           }
           cursor++;
           wordMistakes = 0;
-          combo++;
+          combo = nextCombo;
           hintHighlighted = false;
           updateProgress();
 
           if (cursor >= sequence.length) {
             stopVerseAudio();
             playSfx('win');
+            speakPraise(null);
             const stars =
               mistakes <= 2 && hintsUsed <= 1 ? 3 : mistakes <= 6 && hintsUsed <= 3 ? 2 : 1;
             onComplete({ stars, mistakes, hintsUsed });
           } else {
             renderTray();
+            if (praiseShown) {
+              promptEl.textContent = `🎉 ${praiseShown} · Lanjut Ayat ${sequence[cursor].verse_number}`;
+            }
           }
         } else {
           mistakes++;

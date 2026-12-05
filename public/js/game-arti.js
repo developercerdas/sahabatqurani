@@ -1,4 +1,4 @@
-import { playSfx, playQuickAudio, speakCorrection, toggleVerseAudio, stopVerseAudio } from './audio.js';
+import { playSfx, speakPraise, speakCorrection, toggleVerseAudio, stopVerseAudio } from './audio.js';
 import { showFriendlyCoach } from './coach.js';
 import { attachTileDrag } from './drag.js';
 
@@ -164,10 +164,11 @@ export function startArtiGame({
       promptEl.classList.remove('coach-active');
 
       if (cursor >= chunks.length) {
-        promptEl.textContent = `Ayat ${verse.verse_number} lengkap!`;
+        const praise = speakPraise(verse.audio_url);
+        promptEl.textContent = `🎉 ${praise}`;
+        nextMsg.textContent = `🎉 ${praise} Ayat ${verse.verse_number} selesai!`;
         nextBar.hidden = false;
         nextBar.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
-        playQuickAudio(verse.audio_url, 260);
         if (verseIdx + 1 >= verses.length) {
           progressFillEl.style.width = '100%';
         }
@@ -205,6 +206,10 @@ export function startArtiGame({
             combo++;
             hintHighlighted = false;
             renderTray();
+            if (cursor < chunks.length && combo % 3 === 0) {
+              const midPraise = speakPraise(null);
+              promptEl.textContent = `🎉 ${midPraise} (${cursor + 1}/${chunks.length})`;
+            }
           } else {
             mistakes++;
             combo = 0;

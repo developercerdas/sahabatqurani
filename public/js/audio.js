@@ -490,19 +490,19 @@ export function playSfx(kind) {
   if (!soundEnabled) return;
   stopSfxNodes();
   if (kind === 'correct') {
-    playTone(587.33, 0.09, 'triangle', 0, 0.36);
-    playTone(880, 0.11, 'triangle', 0.07, 0.38);
+    playTone(587.33, 0.09, 'triangle', 0, 0.46);
+    playTone(880, 0.11, 'triangle', 0.07, 0.48);
   } else if (kind === 'wrong') {
-    playTone(210, 0.12, 'triangle', 0, 0.32);
-    playTone(165, 0.14, 'triangle', 0.09, 0.3);
+    playTone(210, 0.12, 'triangle', 0, 0.42);
+    playTone(165, 0.14, 'triangle', 0.09, 0.40);
   } else if (kind === 'hint') {
-    playTone(740, 0.09, 'sine', 0, 0.34);
-    playTone(1046.5, 0.14, 'sine', 0.07, 0.36);
+    playTone(740, 0.09, 'sine', 0, 0.44);
+    playTone(1046.5, 0.14, 'sine', 0.07, 0.46);
   } else if (kind === 'win') {
-    playTone(523.25, 0.13, 'triangle', 0, 0.38);
-    playTone(659.25, 0.13, 'triangle', 0.1, 0.38);
-    playTone(783.99, 0.13, 'triangle', 0.2, 0.38);
-    playTone(1046.5, 0.32, 'triangle', 0.3, 0.42);
+    playTone(523.25, 0.13, 'triangle', 0, 0.48);
+    playTone(659.25, 0.13, 'triangle', 0.1, 0.48);
+    playTone(783.99, 0.13, 'triangle', 0.2, 0.48);
+    playTone(1046.5, 0.32, 'triangle', 0.3, 0.52);
   }
 }
 
@@ -533,12 +533,21 @@ export function stopVerseAudio({ keepSfx = false } = {}) {
     correctionTimer = null;
   }
   if (speechPollTimer) {
+    clearTimeout(speechPollTimer);
     clearInterval(speechPollTimer);
     speechPollTimer = null;
   }
   activeUtterance = null;
   if (!keepSfx) stopSfxNodes();
 
+  window.__onNativeTtsDone = null;
+  if (window.AndroidSpeechBridge?.stopSpeech) {
+    try {
+      window.AndroidSpeechBridge.stopSpeech();
+    } catch {
+      // ignore native bridge error
+    }
+  }
   if ('speechSynthesis' in window) {
     try {
       window.speechSynthesis.cancel();
@@ -649,21 +658,45 @@ function pickIndonesianVoice(voices, gender) {
   return indoVoices.find((v) => pattern.test(v.name)) || indoVoices[0];
 }
 
-// Waits cleanly after wrong SFX, speaks Indonesian prompt matching profile gender ONLY if native id-* voice exists,
-// waits until speechSynthesis completely finishes, pauses 350ms, then plays Arabic MP3.
-export function speakCorrection(indonesianPhrase, arabicAudioUrl) {
+export const PRAISE_PHRASES = [
+  'Wow, hebat!',
+  'MasyaAllah, pintar sekali!',
+  'Bagus sekali!',
+  'Keren, lanjut ya!',
+  'Alhamdulillah, benar!',
+  'Luar biasa!',
+  'Mantap, teruskan hafalanmu!',
+];
+
+let lastPraiseIdx = -1;
+
+export function pickRandomPraise() {
+  let idx = Math.floor(Math.random() * PRAISE_PHRASES.length);
+  if (idx === lastPraiseIdx && PRAISE_PHRASES.length > 1) {
+    idx = (idx + 1) % PRAISE_PHRASES.length;
+  }
+  lastPraiseIdx = idx;
+  return PRAISE_PHRASES[idx];
+}
+
+function speakIndonesianThenArabic(indonesianPhrase, arabicAudioUrl, initialDelayMs = 340) {
   unlockAudioSession();
   if (!soundEnabled) return;
   stopVerseAudio({ keepSfx: true });
   const myEpoch = playbackEpoch;
-  notifyPlaybackState(true);
+  notifyPlaybackState(Boolean(arabicAudioUrl));
 
   const onArabicDone = () => {
     if (myEpoch === playbackEpoch) notifyPlaybackState(false);
   };
 
-  const scheduleArabic = (gapMs = 350) => {
+  const scheduleArabic = (gapMs = 280) => {
     if (myEpoch !== playbackEpoch) return;
+    if (!arabicAudioUrl) {
+      notifyPlaybackState(false);
+      return;
+    }
+    notifyPlaybackState(true);
     correctionTimer = setTimeout(() => {
       correctionTimer = null;
       startAudioFile(arabicAudioUrl, myEpoch, onArabicDone, onArabicDone);
@@ -673,6 +706,32 @@ export function speakCorrection(indonesianPhrase, arabicAudioUrl) {
   correctionTimer = setTimeout(() => {
     correctionTimer = null;
     if (myEpoch !== playbackEpoch) return;
+
+    if (indonesianPhrase && window.AndroidSpeechBridge?.isAvailable?.()) {
+      let finished = false;
+      const finishNative = () => {
+        if (finished || myEpoch !== playbackEpoch) return;
+        finished = true;
+        window.__onNativeTtsDone = null;
+        if (speechPollTimer) {
+          clearTimeout(speechPollTimer);
+          speechPollTimer = null;
+        }
+        scheduleArabic(280);
+      };
+      window.__onNativeTtsDone = finishNative;
+      speechPollTimer = setTimeout(finishNative, 4500);
+      try {
+        window.AndroidSpeechBridge.speak(indonesianPhrase, voiceGender);
+        return;
+      } catch {
+        window.__onNativeTtsDone = null;
+        if (speechPollTimer) {
+          clearTimeout(speechPollTimer);
+          speechPollTimer = null;
+        }
+      }
+    }
 
     if ('speechSynthesis' in window && indonesianPhrase) {
       try {
@@ -692,7 +751,7 @@ export function speakCorrection(indonesianPhrase, arabicAudioUrl) {
               correctionTimer = null;
             }
             activeUtterance = null;
-            scheduleArabic(350);
+            scheduleArabic(280);
           };
 
           const utter = new SpeechSynthesisUtterance(indonesianPhrase);
@@ -700,8 +759,8 @@ export function speakCorrection(indonesianPhrase, arabicAudioUrl) {
           utter.voice = indoVoice;
           utter.lang = indoVoice.lang;
           utter.volume = 1.0;
-          utter.rate = 0.98;
-          utter.pitch = voiceGender === 'perempuan' ? 1.18 : 0.88;
+          utter.rate = 1.03;
+          utter.pitch = voiceGender === 'perempuan' ? 1.16 : 0.92;
           utter.onend = finishSpeech;
           utter.onerror = finishSpeech;
           window.speechSynthesis.speak(utter);
@@ -715,7 +774,7 @@ export function speakCorrection(indonesianPhrase, arabicAudioUrl) {
             }
             const elapsed = Date.now() - startedAt;
             const stillSpeaking = window.speechSynthesis.speaking || window.speechSynthesis.pending;
-            if ((!stillSpeaking && elapsed > 350) || elapsed > 6000) {
+            if ((!stillSpeaking && elapsed > 320) || elapsed > 5500) {
               finishSpeech();
             }
           }, 120);
@@ -726,8 +785,24 @@ export function speakCorrection(indonesianPhrase, arabicAudioUrl) {
       }
     }
 
-    startAudioFile(arabicAudioUrl, myEpoch, onArabicDone, onArabicDone);
-  }, 380);
+    if (arabicAudioUrl) {
+      startAudioFile(arabicAudioUrl, myEpoch, onArabicDone, onArabicDone);
+    } else {
+      notifyPlaybackState(false);
+    }
+  }, initialDelayMs);
+}
+
+// Waits cleanly after wrong SFX, speaks Indonesian prompt matching profile gender, then plays Arabic MP3.
+export function speakCorrection(indonesianPhrase, arabicAudioUrl) {
+  speakIndonesianThenArabic(indonesianPhrase, arabicAudioUrl, 360);
+}
+
+// Speaks automatic rotating encouraging praise when the child answers right, then optional Arabic recitation.
+export function speakPraise(arabicAudioUrl = null) {
+  const phrase = pickRandomPraise();
+  speakIndonesianThenArabic(phrase, arabicAudioUrl, 220);
+  return phrase;
 }
 
 export function toggleVerseAudio(url, buttonEl, overrideQariId = null) {

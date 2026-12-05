@@ -1,4 +1,4 @@
-import { playSfx, playQuickAudio, speakCorrection, toggleVerseAudio, stopVerseAudio } from './audio.js';
+import { playSfx, speakPraise, speakCorrection, toggleVerseAudio, stopVerseAudio } from './audio.js';
 import { showFriendlyCoach } from './coach.js';
 
 function shuffleArray(arr) {
@@ -175,7 +175,8 @@ export function startSambungGame({
       if (opt.verse_key === q.answer.verse_key) {
         locked = true;
         playSfx('correct');
-        playQuickAudio(q.answer.audio_url, 240);
+        const praise = speakPraise(q.answer.audio_url);
+        nextMsg.textContent = `🎉 ${praise} Ayat ${q.answer.verse_number} benar!`;
         btn.classList.add('correct');
 
         dropZone.classList.remove('drop-hover');
