@@ -2720,6 +2720,10 @@ body[data-mushaf-theme="blossom"] .sambung-prompt-card {
   .btn-quick-juz-hero,
   .btn-resume {
     inline-size: 100%;
+    block-size: 100%;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
     padding: 10px 10px;
     font-size: 0.84rem;
     text-align: center;
