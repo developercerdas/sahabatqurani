@@ -89,6 +89,8 @@ export function startArtiGame({
     const slotEls = [];
     let cursor = 0;
     let hintHighlighted = false;
+    let chunkMistakes = 0;
+    let locked = false;
 
     const card = document.createElement('article');
     card.className = 'arti-verse-card active-verse';
@@ -195,14 +197,35 @@ export function startArtiGame({
         }
 
         const handleSelectChunk = () => {
+          if (locked || btn.disabled) return;
           if (chunkText === targetChunk) {
             playSfx('correct');
+            const wasFixingWrong = chunkMistakes > 0;
             const slot = slotEls[cursor];
             if (slot) {
-              slot.classList.remove('shadow', 'blank', 'current');
+              slot.classList.remove('shadow', 'blank', 'current', 'slot-needs-fix');
               slot.classList.add('filled');
             }
+            if (wasFixingWrong && cursor + 1 < chunks.length) {
+              locked = true;
+              slot?.classList.add('fix-confirmed');
+              for (const b of trayEl.querySelectorAll('.tile-btn')) b.disabled = true;
+              promptEl.classList.remove('coach-active');
+              promptEl.textContent = `✅ Bagus! Arti Ayat ${verse.verse_number} sudah dibetulkan...`;
+              setTimeout(() => {
+                if (!boardEl.isConnected) return;
+                locked = false;
+                slot?.classList.remove('fix-confirmed');
+                cursor++;
+                chunkMistakes = 0;
+                combo = 1;
+                hintHighlighted = false;
+                renderTray();
+              }, 750);
+              return;
+            }
             cursor++;
+            chunkMistakes = 0;
             combo++;
             hintHighlighted = false;
             renderTray();
@@ -212,11 +235,15 @@ export function startArtiGame({
             }
           } else {
             mistakes++;
+            chunkMistakes++;
             combo = 0;
+            hintHighlighted = true;
             playSfx('wrong');
+            btn.disabled = true;
             btn.classList.remove('wrong-shake');
             void btn.offsetWidth;
-            btn.classList.add('wrong-shake');
+            btn.classList.add('wrong-shake', 'eliminated-wrong');
+            slotEls[cursor]?.classList.add('slot-needs-fix');
 
             for (const tileBtn of trayEl.querySelectorAll('.tile-btn')) {
               if (tileBtn.textContent === targetChunk) {
@@ -226,12 +253,12 @@ export function startArtiGame({
             showFriendlyCoach({
               containerEl: promptEl,
               buddy: '🌟',
-              message: 'Yuk coba frasa ini:',
+              message: 'Betulkan dulu frasa ini:',
               chipText: targetChunk,
               isArabic: false,
               audioUrl: verse.audio_url,
             });
-            speakCorrection('Hampir betul, yuk coba yang ini', verse.audio_url);
+            speakCorrection('Hampir betul, betulkan dulu yang ini', verse.audio_url);
           }
         };
 
@@ -248,20 +275,31 @@ export function startArtiGame({
     };
 
     hintBtnEl.onclick = () => {
-      if (cursor >= chunks.length) return;
+      if (locked || cursor >= chunks.length) return;
       playSfx('hint');
       hintsUsed++;
       hintBadgeEl.textContent = String(hintsUsed);
+      if (chunkMistakes > 0) {
+        hintHighlighted = true;
+        for (const tileBtn of trayEl.querySelectorAll('.tile-btn')) {
+          if (tileBtn.textContent === chunks[cursor]) {
+            tileBtn.classList.add('hint-glow');
+          }
+        }
+        return;
+      }
       if (!hintHighlighted) {
         hintHighlighted = true;
         renderTray();
       } else {
         const slot = slotEls[cursor];
         if (slot) {
-          slot.classList.remove('shadow', 'blank', 'current');
+          slot.classList.remove('shadow', 'blank', 'current', 'slot-needs-fix');
           slot.classList.add('filled');
         }
         cursor++;
+        chunkMistakes = 0;
+        combo = 0;
         hintHighlighted = false;
         renderTray();
       }

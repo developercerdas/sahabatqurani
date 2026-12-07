@@ -645,24 +645,25 @@ function startAudioFile(url, epoch, onEndedCb, onFailCb, overrideQariId = null) 
 }
 
 // Plays one-shot Arabic word/verse audio after an optional clean pause (delayMs) so SFX never overlaps
-export function playQuickAudio(url, delayMs = 0) {
+export function playQuickAudio(url, delayMs = 0, onDone = null) {
   unlockAudioSession();
-  if (!soundEnabled || !url) return;
+  if (!soundEnabled || !url) {
+    if (onDone) setTimeout(() => onDone(), 420);
+    return;
+  }
   stopVerseAudio({ keepSfx: delayMs > 0 });
   const myEpoch = playbackEpoch;
   notifyPlaybackState(true);
 
+  const finish = () => {
+    if (myEpoch === playbackEpoch) {
+      notifyPlaybackState(false);
+      onDone?.();
+    }
+  };
+
   const runPlay = () => {
-    startAudioFile(
-      url,
-      myEpoch,
-      () => {
-        if (myEpoch === playbackEpoch) notifyPlaybackState(false);
-      },
-      () => {
-        if (myEpoch === playbackEpoch) notifyPlaybackState(false);
-      }
-    );
+    startAudioFile(url, myEpoch, finish, finish);
   };
 
   if (delayMs > 0) {

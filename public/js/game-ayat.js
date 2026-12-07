@@ -103,6 +103,7 @@ export function startAyatGame({
   let hintsUsed = 0;
   let combo = 0;
   let hintHighlighted = false;
+  let locked = false;
 
   const updateProgress = () => {
     const total = sequence.length;
@@ -124,6 +125,7 @@ export function startAyatGame({
     // Mark current slot
     for (const [idx, el] of slotEls.entries()) {
       el.classList.toggle('current', idx === cursor);
+      if (idx !== cursor) el.classList.remove('slot-needs-fix');
     }
     const activeSlot = slotEls.get(cursor);
     if (activeSlot) {
@@ -163,58 +165,103 @@ export function startAyatGame({
       }
 
       const handleSelectWord = () => {
+        if (locked || btn.disabled) return;
+
         if (tileToken.text_uthmani === currentToken.text_uthmani) {
           const isPageDone = cursor + 1 >= sequence.length;
-          const nextCombo = combo + 1;
-          let praiseShown = null;
-          if (!isPageDone) {
-            playSfx('correct');
-            const nextToken = sequence[cursor + 1];
-            const isEndOfVerse = !nextToken || nextToken.verse_key !== currentToken.verse_key;
-            const verseAudio = verseAudioMap.get(currentToken.verse_key);
-            const wordAudio = resolveWordAudio(currentToken.audio_url);
-            const targetAudio = isEndOfVerse ? (verseAudio || wordAudio) : (wordAudio || verseAudio);
-
-            if (isEndOfVerse || nextCombo % 5 === 0) {
-              praiseShown = speakPraise(targetAudio);
-            } else {
-              // Wait 260ms after chime so SFX and Arabic recitation never overlap
-              playQuickAudio(targetAudio, 260);
-            }
-          }
+          const wasFixingWrong = wordMistakes > 0;
+          const nextToken = sequence[cursor + 1];
+          const isEndOfVerse = !nextToken || nextToken.verse_key !== currentToken.verse_key;
+          const verseAudio = verseAudioMap.get(currentToken.verse_key);
+          const wordAudio = resolveWordAudio(currentToken.audio_url);
+          const targetAudio = isEndOfVerse ? (verseAudio || wordAudio) : (wordAudio || verseAudio);
 
           const slot = slotEls.get(cursor);
           if (slot) {
-            slot.classList.remove('shadow', 'blank', 'current');
+            slot.classList.remove('shadow', 'blank', 'current', 'slot-needs-fix');
             slot.classList.add('filled');
           }
-          cursor++;
-          wordMistakes = 0;
-          combo = nextCombo;
-          hintHighlighted = false;
-          updateProgress();
 
-          if (cursor >= sequence.length) {
+          if (isPageDone) {
+            cursor++;
+            wordMistakes = 0;
+            hintHighlighted = false;
+            updateProgress();
             stopVerseAudio();
             playSfx('win');
             speakPraise(null);
             const stars =
               mistakes <= 2 && hintsUsed <= 1 ? 3 : mistakes <= 6 && hintsUsed <= 3 ? 2 : 1;
             onComplete({ stars, mistakes, hintsUsed });
-          } else {
-            renderTray();
-            if (praiseShown) {
-              promptEl.textContent = `🎉 ${praiseShown} · Lanjut Ayat ${sequence[cursor].verse_number}`;
+            return;
+          }
+
+          playSfx('correct');
+
+          // Bila baru membetulkan kata yang salah, tunggu bacaan pembetulan selesai sebelum lanjut ke kata/ayat berikutnya
+          if (wasFixingWrong) {
+            locked = true;
+            slot?.classList.add('fix-confirmed');
+            for (const tileBtn of trayEl.querySelectorAll('.tile-btn')) {
+              tileBtn.disabled = true;
             }
+            promptEl.classList.remove('coach-active');
+            promptEl.textContent = `✅ Bagus! Ayat ${currentToken.verse_number} sudah dibetulkan, dengarkan...`;
+
+            let advanced = false;
+            const safetyTimer = setTimeout(
+              () => advanceAfterFix(),
+              isEndOfVerse ? 4200 : 2200
+            );
+            function advanceAfterFix() {
+              if (advanced || !boardEl.isConnected) return;
+              advanced = true;
+              clearTimeout(safetyTimer);
+              locked = false;
+              slot?.classList.remove('fix-confirmed');
+              cursor++;
+              wordMistakes = 0;
+              combo = 1;
+              hintHighlighted = false;
+              updateProgress();
+              renderTray();
+            }
+
+            playQuickAudio(targetAudio, 220, advanceAfterFix);
+            return;
+          }
+
+          const nextCombo = combo + 1;
+          let praiseShown = null;
+          if (isEndOfVerse || nextCombo % 5 === 0) {
+            praiseShown = speakPraise(targetAudio);
+          } else {
+            // Wait 260ms after chime so SFX and Arabic recitation never overlap
+            playQuickAudio(targetAudio, 260);
+          }
+
+          cursor++;
+          wordMistakes = 0;
+          combo = nextCombo;
+          hintHighlighted = false;
+          updateProgress();
+          renderTray();
+          if (praiseShown) {
+            promptEl.textContent = `🎉 ${praiseShown} · Lanjut Ayat ${sequence[cursor].verse_number}`;
           }
         } else {
           mistakes++;
           wordMistakes++;
           combo = 0;
+          hintHighlighted = true;
           playSfx('wrong');
+          btn.disabled = true;
           btn.classList.remove('wrong-shake');
           void btn.offsetWidth;
-          btn.classList.add('wrong-shake');
+          btn.classList.add('wrong-shake', 'eliminated-wrong');
+
+          const activeWordSlot = slotEls.get(cursor);
+          activeWordSlot?.classList.add('slot-needs-fix');
 
           // Highlight the correct word tile and show interactive friendly coach
           for (const tileBtn of trayEl.querySelectorAll('.tile-btn')) {
@@ -231,12 +278,12 @@ export function startAyatGame({
           showFriendlyCoach({
             containerEl: promptEl,
             buddy: '🦉',
-            message: 'Hampir betul! Yuk ketuk atau seret kata ini:',
+            message: `Betulkan dulu Ayat ${currentToken.verse_number}! Ketuk atau seret:`,
             chipText: currentToken.text_uthmani,
             isArabic: true,
             audioUrl: correctAudio,
           });
-          speakCorrection('Hampir betul, yuk coba kata ini', correctAudio);
+          speakCorrection('Hampir betul, betulkan dulu kata ini', correctAudio);
         }
       };
 
@@ -253,9 +300,27 @@ export function startAyatGame({
   };
 
   hintBtnEl.onclick = () => {
-    if (cursor >= sequence.length) return;
+    if (locked || cursor >= sequence.length) return;
     playSfx('hint');
     hintsUsed++;
+
+    // Jangan lewati kata yang sedang salah — wajib dibetulkan dulu sampai benar!
+    if (wordMistakes > 0) {
+      hintHighlighted = true;
+      updateProgress();
+      const currentToken = sequence[cursor];
+      const verseAudio = verseAudioMap.get(currentToken.verse_key);
+      const wordAudio = resolveWordAudio(currentToken.audio_url);
+      const correctAudio = wordAudio || verseAudio;
+      for (const tileBtn of trayEl.querySelectorAll('.tile-btn')) {
+        if (tileBtn.textContent === currentToken.text_uthmani) {
+          tileBtn.classList.add('hint-glow');
+        }
+      }
+      if (correctAudio) playQuickAudio(correctAudio, 180);
+      return;
+    }
+
     if (!hintHighlighted) {
       hintHighlighted = true;
       updateProgress();
@@ -264,10 +329,12 @@ export function startAyatGame({
       // Second press fills the current word automatically
       const slot = slotEls.get(cursor);
       if (slot) {
-        slot.classList.remove('shadow', 'blank', 'current');
+        slot.classList.remove('shadow', 'blank', 'current', 'slot-needs-fix');
         slot.classList.add('filled');
       }
       cursor++;
+      wordMistakes = 0;
+      combo = 0;
       hintHighlighted = false;
       updateProgress();
       if (cursor >= sequence.length) {

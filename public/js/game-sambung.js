@@ -194,9 +194,10 @@ export function startSambungGame({
       } else {
         mistakes++;
         playSfx('wrong');
+        btn.disabled = true;
         btn.classList.remove('wrong-shake');
         void btn.offsetWidth;
-        btn.classList.add('wrong-shake');
+        btn.classList.add('wrong-shake', 'eliminated');
 
         for (const optBtn of optionsGrid.querySelectorAll('.sambung-option-btn')) {
           if (optBtn.querySelector('.opt-arab')?.textContent === q.answer.text_uthmani) {
