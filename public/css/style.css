@@ -3696,6 +3696,81 @@ body[data-mushaf-theme="blossom"] .sambung-prompt-card {
   cursor: pointer;
 }
 
+.donation-qris-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 6px;
+  background: #FFFFFF;
+  border: 1px solid #E5DEC9;
+  border-radius: 14px;
+  padding: 12px;
+}
+
+.donation-qris-title {
+  font-size: 0.86rem;
+  color: var(--emerald-dark);
+}
+
+.donation-qris-holder {
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.donation-qris-img-btn {
+  border: 1px solid #E8E1CC;
+  background: #FFFFFF;
+  border-radius: 12px;
+  padding: 6px;
+  cursor: zoom-in;
+  max-inline-size: 220px;
+  transition: transform 0.14s ease, box-shadow 0.14s ease;
+}
+
+.donation-qris-img-btn:hover {
+  transform: scale(1.02);
+  box-shadow: 0 6px 16px rgba(15, 118, 110, 0.12);
+}
+
+.donation-qris-img {
+  display: block;
+  inline-size: 100%;
+  block-size: auto;
+  border-radius: 8px;
+}
+
+.donation-qris-note {
+  font-size: 0.76rem !important;
+  line-height: 1.4;
+}
+
+.donation-qris-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin-block-start: 4px;
+}
+
+.btn-qris-save {
+  padding: 6px 12px !important;
+  font-size: 0.78rem !important;
+  text-decoration: none;
+}
+
+.qris-zoom-img {
+  display: block;
+  inline-size: 100%;
+  max-inline-size: 360px;
+  block-size: auto;
+  margin: 0 auto;
+  border-radius: 14px;
+  border: 1px solid #E5DEC9;
+}
+
 @media (max-width: 640px) {
   .murojaah-panel {
     padding: 12px;
