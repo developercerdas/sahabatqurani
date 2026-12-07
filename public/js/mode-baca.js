@@ -5,6 +5,11 @@ import {
   getLastPlayedAudio,
   saveLastPlayedAudio,
 } from './audio.js';
+import {
+  isCenterAlignedMushafLine,
+  formatAyahEndSymbol,
+  fitMushafLines,
+} from './mushaf-layout.js';
 
 const BASMALAH_TEXT = 'بِسْمِ ٱللَّهِ ٱلرَّحْمَـٰنِ ٱلرَّحِيمِ';
 
@@ -146,9 +151,9 @@ export function renderBacaMushaf({
   actionBar.appendChild(markReadBtn);
   actionBar.appendChild(testMemoryBtn);
 
-  // Full Madinah Mushaf Paper
+  // Full Madinah Mushaf Paper (Font & 15-Line Quran.com Layout)
   const paper = document.createElement('div');
-  paper.className = 'mushaf-paper';
+  paper.className = 'mushaf-paper mushaf-qurancom';
 
   const surahMap = new Map((pageData.surahs || []).map((s) => [s.id, s]));
   const renderedHeaders = new Set();
@@ -164,15 +169,15 @@ export function renderBacaMushaf({
         renderedHeaders.add(token.chapter_id);
         const surahInfo = surahMap.get(token.chapter_id);
         const banner = document.createElement('div');
-        banner.className = 'surah-banner';
+        banner.className = 'surah-banner surah-banner--qurancom';
         banner.setAttribute('dir', 'rtl');
         banner.setAttribute('lang', 'ar');
-        banner.textContent = `سورة ${surahInfo?.name_arabic || ''}`;
+        banner.textContent = `سُورَةُ ${surahInfo?.name_arabic || ''}`;
         paper.appendChild(banner);
 
         if (surahInfo?.bismillah_pre && surahInfo.id !== 1 && surahInfo.id !== 9) {
           const basmalah = document.createElement('div');
-          basmalah.className = 'basmalah-line';
+          basmalah.className = 'basmalah-line basmalah-line--qurancom';
           basmalah.setAttribute('dir', 'rtl');
           basmalah.setAttribute('lang', 'ar');
           basmalah.textContent = BASMALAH_TEXT;
@@ -181,22 +186,31 @@ export function renderBacaMushaf({
       }
     }
 
+    const tokens = line.tokens || [];
+    const centerAlign = isCenterAlignedMushafLine(pageData.page_number, line.line_number, {
+      isSingleSurah,
+      tokenCount: tokens.length,
+    });
+    const isDense = tokens.length >= 11;
+
     const lineEl = document.createElement('div');
-    lineEl.className = 'mushaf-line';
+    lineEl.className = `mushaf-line ${
+      centerAlign ? 'mushaf-line--centered' : 'mushaf-line--justified'
+    }${isDense ? ' mushaf-line--dense' : ''}`;
     lineEl.setAttribute('lang', 'ar');
 
-    for (const token of line.tokens) {
+    for (const token of tokens) {
       if (token.char_type === 'word') {
         const span = document.createElement('span');
-        span.className = 'word-slot filled';
+        span.className = 'word-slot filled word-qurancom';
         span.textContent = token.text_uthmani;
         trackVerseEl(token.verse_key, span);
         lineEl.appendChild(span);
       } else {
         const markerBtn = document.createElement('button');
         markerBtn.type = 'button';
-        markerBtn.className = 'ayah-marker ayah-marker-btn';
-        markerBtn.textContent = token.text_uthmani;
+        markerBtn.className = 'ayah-marker ayah-marker-btn ayah-marker-btn--qurancom';
+        markerBtn.textContent = formatAyahEndSymbol(token.text_uthmani);
         markerBtn.title = `Putar berurutan mulai ayat ${token.verse_number}`;
         trackVerseEl(token.verse_key, markerBtn);
         markerBtn.addEventListener('click', () => {
@@ -302,6 +316,13 @@ export function renderBacaMushaf({
   boardEl.appendChild(paper);
   boardEl.appendChild(transBox);
   boardEl.appendChild(navRow);
+
+  const scheduleFit = () => requestAnimationFrame(() => fitMushafLines(paper));
+  scheduleFit();
+  document.fonts?.ready?.then(scheduleFit).catch(() => {});
+  if (typeof ResizeObserver !== 'undefined') {
+    new ResizeObserver(scheduleFit).observe(paper);
+  }
 
   if (initialResumeVerseKey && verseIndexMap.has(initialResumeVerseKey)) {
     const idx = verseIndexMap.get(initialResumeVerseKey);

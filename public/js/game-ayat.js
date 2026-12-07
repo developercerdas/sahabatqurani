@@ -1,6 +1,7 @@
 import { playSfx, playQuickAudio, speakPraise, speakCorrection, toggleVerseAudio, stopVerseAudio } from './audio.js';
 import { showFriendlyCoach } from './coach.js';
 import { attachTileDrag } from './drag.js';
+import { isCenterAlignedMushafLine, formatAyahEndSymbol } from './mushaf-layout.js';
 
 const BASMALAH_TEXT = 'بِسْمِ ٱللَّهِ ٱلرَّحْمَـٰنِ ٱلرَّحِيمِ';
 
@@ -71,11 +72,19 @@ export function startAyatGame({
       }
     }
 
+    const tokens = line.tokens || [];
+    const isSingleSurah = Boolean(pageData.active_surah_id);
+    const centerAlign = isCenterAlignedMushafLine(pageData.page_number, line.line_number, {
+      isSingleSurah,
+      tokenCount: tokens.length,
+    });
     const lineEl = document.createElement('div');
-    lineEl.className = 'mushaf-line';
+    lineEl.className = `mushaf-line mushaf-line--game ${
+      centerAlign ? 'mushaf-line--centered' : ''
+    }`;
     lineEl.setAttribute('lang', 'ar');
 
-    for (const token of line.tokens) {
+    for (const token of tokens) {
       if (token.char_type === 'word') {
         const idx = sequence.length;
         sequence.push(token);
@@ -88,8 +97,8 @@ export function startAyatGame({
         lineEl.appendChild(span);
       } else {
         const marker = document.createElement('span');
-        marker.className = 'ayah-marker';
-        marker.textContent = token.text_uthmani;
+        marker.className = 'ayah-marker ayah-marker--qurancom';
+        marker.textContent = formatAyahEndSymbol(token.text_uthmani);
         lineEl.appendChild(marker);
       }
     }

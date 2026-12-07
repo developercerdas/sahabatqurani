@@ -33,7 +33,7 @@ async function fetchChapterVerses(chapterId) {
   const verses = [];
   let page = 1;
   while (true) {
-    const url = `${API_BASE}/verses/by_chapter/${chapterId}?words=true&word_fields=text_uthmani,page_number,line_number&translations=33&translation_fields=text&per_page=50&page=${page}`;
+    const url = `${API_BASE}/verses/by_chapter/${chapterId}?words=true&word_fields=text_qpc_hafs,text_uthmani,page_number,line_number&translations=33&translation_fields=text&per_page=50&page=${page}`;
     const data = await fetchJson(url);
     if (Array.isArray(data.verses)) {
       verses.push(...data.verses);
@@ -131,7 +131,7 @@ async function run() {
               v.verse_key,
               w.position,
               w.char_type_name || 'word',
-              w.text_uthmani || w.text || '',
+              w.text_qpc_hafs || w.text_uthmani || w.text || '',
               w.page_number || v.page_number,
               w.line_number || 1,
               w.audio_url || null
