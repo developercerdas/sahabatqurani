@@ -24,8 +24,26 @@ export function renderBacaMushaf({
   stopVerseAudio();
   boardEl.replaceChildren();
 
-  progressTextEl.textContent = `Hal ${pageData.page_number} / 604`;
-  progressFillEl.style.width = `${Math.round((pageData.page_number / 604) * 100)}%`;
+  const isSingleSurah = Boolean(pageData.active_surah_id);
+  const juzLabel = pageData.juz_number
+    ? pageData.pojok_number
+      ? `Juz ${pageData.juz_number} · Pojok ${pageData.pojok_number}/${pageData.pojok_total || 20}`
+      : `Juz ${pageData.juz_number}`
+    : '';
+  const partLabel =
+    isSingleSurah && pageData.surah_parts_total > 1
+      ? ` · Bag ${pageData.surah_part}/${pageData.surah_parts_total}`
+      : '';
+  progressTextEl.textContent = juzLabel
+    ? `${juzLabel} · Hal ${pageData.page_number}${partLabel}`
+    : `Hal ${pageData.page_number} / 604`;
+  if (isSingleSurah && pageData.surah_parts_total > 0) {
+    progressFillEl.style.width = `${Math.round(
+      (pageData.surah_part / pageData.surah_parts_total) * 100
+    )}%`;
+  } else {
+    progressFillEl.style.width = `${Math.round((pageData.page_number / 604) * 100)}%`;
+  }
 
   let showTranslation = false;
   const verses = pageData.verses || [];
@@ -48,6 +66,7 @@ export function renderBacaMushaf({
           verseKey: v.verse_key,
           surahName: v.surah_name,
           verseNumber: v.verse_number,
+          surahId: pageData.active_surah_id || null,
           mode: 'baca',
         });
         resumeAudioBtn.textContent = `⏯ Lanjut ${v.surah_name} : ${v.verse_number}`;
@@ -230,7 +249,11 @@ export function renderBacaMushaf({
   const prevBtn = document.createElement('button');
   prevBtn.type = 'button';
   prevBtn.className = 'btn-back';
-  prevBtn.textContent = pageData.prev_page ? `← Hal ${pageData.prev_page}` : 'Awal Mushaf';
+  prevBtn.textContent = pageData.prev_page
+    ? `← Hal ${pageData.prev_page}`
+    : isSingleSurah
+      ? 'Awal Surat'
+      : 'Awal Mushaf';
   prevBtn.disabled = !pageData.prev_page;
   prevBtn.addEventListener('click', () => {
     if (pageData.prev_page) onNavigatePage(pageData.prev_page);
@@ -239,7 +262,11 @@ export function renderBacaMushaf({
   const nextBtn = document.createElement('button');
   nextBtn.type = 'button';
   nextBtn.className = 'btn-primary-pill';
-  nextBtn.textContent = pageData.next_page ? `Hal ${pageData.next_page} →` : 'Akhir Mushaf';
+  nextBtn.textContent = pageData.next_page
+    ? `Hal ${pageData.next_page} →`
+    : isSingleSurah
+      ? 'Akhir Surat'
+      : 'Akhir Mushaf';
   nextBtn.disabled = !pageData.next_page;
   nextBtn.addEventListener('click', () => {
     if (pageData.next_page) onNavigatePage(pageData.next_page);

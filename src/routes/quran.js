@@ -13,9 +13,41 @@ export function createQuranRouter(quranDb, appDb) {
     return map;
   };
 
+  const getPagePojokMap = () => {
+    const allPages = quranDb
+      .prepare('SELECT page_number, juz_number FROM pages ORDER BY page_number ASC')
+      .all();
+    const byJuz = new Map();
+    for (const p of allPages) {
+      if (!byJuz.has(p.juz_number)) byJuz.set(p.juz_number, []);
+      byJuz.get(p.juz_number).push(p.page_number);
+    }
+    const map = new Map();
+    for (const [juz, arr] of byJuz.entries()) {
+      arr.forEach((pg, idx) => {
+        map.set(pg, { juz_number: juz, pojok_number: idx + 1, pojok_total: arr.length });
+      });
+    }
+    return map;
+  };
+
   // GET /api/surahs
   router.get('/surahs', (_req, res) => {
-    const surahs = quranDb.prepare('SELECT * FROM surahs ORDER BY id ASC').all();
+    const pojokMap = getPagePojokMap();
+    const surahs = quranDb
+      .prepare('SELECT * FROM surahs ORDER BY id ASC')
+      .all()
+      .map((s) => {
+        const pm = pojokMap.get(s.page_start) || { juz_number: 1, pojok_number: 1, pojok_total: 21 };
+        const endPm = pojokMap.get(s.page_end) || pm;
+        return {
+          ...s,
+          juz_start: pm.juz_number,
+          pojok_start: pm.pojok_number,
+          pojok_end: endPm.pojok_number,
+          pojok_total: pm.pojok_total,
+        };
+      });
     res.json({ surahs });
   });
 
@@ -87,6 +119,7 @@ export function createQuranRouter(quranDb, appDb) {
     const level = Number(req.query.level) === 2 ? 2 : 1;
 
     const surahsMap = getSurahsMap();
+    const pojokMap = getPagePojokMap();
     const pages = quranDb
       .prepare('SELECT * FROM pages WHERE juz_number = ? ORDER BY page_number ASC')
       .all(juzNumber);
@@ -96,17 +129,22 @@ export function createQuranRouter(quranDb, appDb) {
       .all(profileId, mode, level);
     const progressMap = new Map(progressRows.map((r) => [r.page_number, r]));
 
+    const juzSurahIdSet = new Set();
     const result = pages.map((p, index) => {
       const ids = JSON.parse(p.surah_ids);
+      for (const sid of ids) juzSurahIdSet.add(sid);
       const surahDetails = ids.map((id) => surahsMap.get(id)).filter(Boolean);
       const primary = surahsMap.get(p.primary_surah_id) || surahDetails[0] || null;
       const prog = progressMap.get(p.page_number);
 
       return {
         level_index: index + 1,
+        pojok_number: index + 1,
+        pojok_total: pages.length,
         page_number: p.page_number,
         juz_number: p.juz_number,
         verse_range: p.verse_range,
+        surah_ids: ids,
         primary_surah: primary
           ? {
               id: primary.id,
@@ -121,7 +159,33 @@ export function createQuranRouter(quranDb, appDb) {
       };
     });
 
-    res.json({ juz_number: juzNumber, pages: result });
+    const juzSurahs = [...juzSurahIdSet]
+      .sort((a, b) => a - b)
+      .map((id) => {
+        const s = surahsMap.get(id);
+        if (!s) return null;
+        const pm = pojokMap.get(s.page_start) || {
+          juz_number: juzNumber,
+          pojok_number: 1,
+          pojok_total: pages.length,
+        };
+        const endPm = pojokMap.get(s.page_end) || pm;
+        return {
+          ...s,
+          juz_start: pm.juz_number,
+          pojok_start: pm.pojok_number,
+          pojok_end: endPm.pojok_number,
+          pojok_total: pm.pojok_total,
+        };
+      })
+      .filter(Boolean);
+
+    res.json({
+      juz_number: juzNumber,
+      pojok_total: pages.length,
+      pages: result,
+      surahs: juzSurahs,
+    });
   });
 
   // GET /api/pages/:pageNumber
@@ -243,9 +307,56 @@ export function createQuranRouter(quranDb, appDb) {
       .prepare('SELECT page_number FROM pages WHERE page_number > ? ORDER BY page_number ASC LIMIT 1')
       .get(pageNumber);
 
+    const pojokMeta = getPagePojokMap().get(pageNumber) || {
+      juz_number: pageInfo.juz_number,
+      pojok_number: 1,
+      pojok_total: 20,
+    };
+
+    const requestedSurahId = Number(req.query.surahId);
+    const targetSurah =
+      Number.isInteger(requestedSurahId) && requestedSurahId >= 1 && requestedSurahId <= 114
+        ? surahsMap.get(requestedSurahId)
+        : null;
+
+    if (targetSurah) {
+      const filteredVerses = verses.filter((v) => v.chapter_id === targetSurah.id);
+      const filteredLines = lines
+        .map((line) => ({
+          ...line,
+          tokens: line.tokens.filter((t) => t.chapter_id === targetSurah.id),
+        }))
+        .filter((line) => line.tokens.length > 0);
+
+      const totalParts = Math.max(1, targetSurah.page_end - targetSurah.page_start + 1);
+      const currentPart = Math.max(1, Math.min(totalParts, pageNumber - targetSurah.page_start + 1));
+
+      return res.json({
+        page_number: pageNumber,
+        juz_number: pageInfo.juz_number,
+        pojok_number: pojokMeta.pojok_number,
+        pojok_total: pojokMeta.pojok_total,
+        verse_range: filteredVerses.length
+          ? `${filteredVerses[0].verse_key} - ${filteredVerses[filteredVerses.length - 1].verse_key}`
+          : pageInfo.verse_range,
+        primary_surah: targetSurah,
+        active_surah_id: targetSurah.id,
+        surah_part: currentPart,
+        surah_parts_total: totalParts,
+        surahs: [targetSurah],
+        lines: filteredLines,
+        verses: filteredVerses,
+        distractors,
+        prev_page: pageNumber > targetSurah.page_start ? pageNumber - 1 : null,
+        next_page: pageNumber < targetSurah.page_end ? pageNumber + 1 : null,
+      });
+    }
+
     res.json({
       page_number: pageNumber,
       juz_number: pageInfo.juz_number,
+      pojok_number: pojokMeta.pojok_number,
+      pojok_total: pojokMeta.pojok_total,
       verse_range: pageInfo.verse_range,
       primary_surah: primarySurah,
       surahs,

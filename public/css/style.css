@@ -2945,3 +2945,74 @@ body[data-mushaf-theme="blossom"] .sambung-prompt-card {
     justify-content: center;
   }
 }
+
+/* Sub-tabs Per Surat vs Per Pojok */
+.juz-subtabs {
+  margin-inline-start: auto;
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  background: var(--surface-alt, #F3EFE4);
+  padding: 5px;
+  border-radius: 999px;
+  border: 1.5px solid var(--border);
+}
+
+.juz-subtab {
+  background: transparent;
+  border: none;
+  border-radius: 999px;
+  padding: 8px 14px;
+  font-weight: 700;
+  font-size: 0.85rem;
+  color: var(--ink-muted, #5C6B61);
+  cursor: pointer;
+  transition: background 0.16s ease, color 0.16s ease, box-shadow 0.16s ease;
+}
+
+.juz-subtab.active {
+  background: var(--emerald);
+  color: #FFFFFF;
+  box-shadow: 0 2px 6px rgba(13, 122, 82, 0.25);
+}
+
+.pojok-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 0.74rem;
+  font-weight: 800;
+  color: var(--emerald-dark);
+  background: var(--emerald-soft);
+  border: 1px solid #9BD4B5;
+  border-radius: 999px;
+  padding: 2px 9px;
+  white-space: nowrap;
+}
+
+.surah-card-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin-block-start: 4px;
+}
+
+@media (max-width: 640px) {
+  .juz-subtabs {
+    inline-size: 100%;
+    margin-inline-start: 0;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px;
+    border-radius: 16px;
+  }
+
+  .juz-subtab {
+    text-align: center;
+    padding: 8px 6px;
+    font-size: 0.76rem;
+    line-height: 1.25;
+  }
+}

@@ -34,10 +34,9 @@ function run() {
   const surahs = db.prepare('SELECT * FROM surahs ORDER BY id ASC').all();
   const surahsMap = new Map(surahs.map((s) => [s.id, s]));
 
-  fs.writeFileSync(path.join(DATA_STATIC_DIR, 'surahs.json'), JSON.stringify(surahs));
-
   const allPages = db.prepare('SELECT * FROM pages ORDER BY page_number ASC').all();
   const pageJuzMap = {};
+  const pagePojokMap = {};
   const juzIndex = {};
 
   for (let juz = 1; juz <= 30; juz++) {
@@ -46,6 +45,11 @@ function run() {
 
     const pageSummaries = pagesInJuz.map((p, index) => {
       pageJuzMap[p.page_number] = juz;
+      pagePojokMap[p.page_number] = {
+        juz_number: juz,
+        pojok_number: index + 1,
+        pojok_total: pagesInJuz.length,
+      };
       const ids = JSON.parse(p.surah_ids);
       for (const id of ids) surahIdSet.add(id);
       const surahDetails = ids.map((id) => surahsMap.get(id)).filter(Boolean);
@@ -53,9 +57,12 @@ function run() {
 
       return {
         level_index: index + 1,
+        pojok_number: index + 1,
+        pojok_total: pagesInJuz.length,
         page_number: p.page_number,
         juz_number: p.juz_number,
         verse_range: p.verse_range,
+        surah_ids: ids,
         primary_surah: primary
           ? {
               id: primary.id,
@@ -82,10 +89,24 @@ function run() {
       juz_number: juz,
       subtitle,
       total_pages: pagesInJuz.length,
+      surah_ids: surahIds,
       pages: pageSummaries,
     };
   }
 
+  const enrichedSurahs = surahs.map((s) => {
+    const startPm = pagePojokMap[s.page_start] || { juz_number: 1, pojok_number: 1, pojok_total: 21 };
+    const endPm = pagePojokMap[s.page_end] || startPm;
+    return {
+      ...s,
+      juz_start: startPm.juz_number,
+      pojok_start: startPm.pojok_number,
+      pojok_end: endPm.pojok_number,
+      pojok_total: startPm.pojok_total,
+    };
+  });
+
+  fs.writeFileSync(path.join(DATA_STATIC_DIR, 'surahs.json'), JSON.stringify(enrichedSurahs));
   fs.writeFileSync(path.join(DATA_STATIC_DIR, 'juz-index.json'), JSON.stringify(juzIndex));
   fs.writeFileSync(path.join(DATA_STATIC_DIR, 'page-juz-map.json'), JSON.stringify(pageJuzMap));
 
@@ -164,9 +185,17 @@ function run() {
         translation_id: v.translation_id,
       }));
 
+      const pojokInfo = pagePojokMap[p.page_number] || {
+        juz_number: p.juz_number,
+        pojok_number: 1,
+        pojok_total: pagesInJuz.length,
+      };
+
       juzBundle[p.page_number] = {
         page_number: p.page_number,
         juz_number: p.juz_number,
+        pojok_number: pojokInfo.pojok_number,
+        pojok_total: pojokInfo.pojok_total,
         verse_range: p.verse_range,
         primary_surah: primarySurah,
         surahs: pageSurahs,

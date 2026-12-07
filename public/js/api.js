@@ -286,11 +286,16 @@ async function staticApi(url, options = {}) {
     );
 
     const meta = STATIC_CACHE.juzIndex[juzNumber];
+    const surahMap = new Map(STATIC_CACHE.surahs.map((s) => [s.id, s]));
     const pages = (meta?.pages || []).map((pg) => {
       const st = progMap.get(pg.page_number) || 0;
       return { ...pg, completed: st > 0, stars: st };
     });
-    return { juz_number: juzNumber, pages };
+    const surahIds = meta?.surah_ids || [
+      ...new Set(pages.flatMap((pg) => pg.surah_ids || [])),
+    ].sort((a, b) => a - b);
+    const surahs = surahIds.map((id) => surahMap.get(id)).filter(Boolean);
+    return { juz_number: juzNumber, pojok_total: meta?.total_pages || pages.length, pages, surahs };
   }
 
   const pageMatch = p.match(/^\/api\/pages\/(\d+)$/);
@@ -303,7 +308,40 @@ async function staticApi(url, options = {}) {
       const bundle = await loadJson(`data-static/juz-${juzNumber}.json`);
       STATIC_CACHE.juzPages.set(juzNumber, bundle);
     }
-    return STATIC_CACHE.juzPages.get(juzNumber)[pageNumber];
+    const rawPage = STATIC_CACHE.juzPages.get(juzNumber)[pageNumber];
+    const requestedSurahId = Number(parsed.searchParams.get('surahId'));
+    const targetSurah =
+      Number.isInteger(requestedSurahId) && requestedSurahId >= 1 && requestedSurahId <= 114
+        ? STATIC_CACHE.surahs.find((s) => s.id === requestedSurahId)
+        : null;
+
+    if (!targetSurah) return rawPage;
+
+    const filteredVerses = (rawPage.verses || []).filter((v) => v.chapter_id === targetSurah.id);
+    const filteredLines = (rawPage.lines || [])
+      .map((line) => ({
+        ...line,
+        tokens: line.tokens.filter((t) => t.chapter_id === targetSurah.id),
+      }))
+      .filter((line) => line.tokens.length > 0);
+    const totalParts = Math.max(1, targetSurah.page_end - targetSurah.page_start + 1);
+    const currentPart = Math.max(1, Math.min(totalParts, pageNumber - targetSurah.page_start + 1));
+
+    return {
+      ...rawPage,
+      verse_range: filteredVerses.length
+        ? `${filteredVerses[0].verse_key} - ${filteredVerses[filteredVerses.length - 1].verse_key}`
+        : rawPage.verse_range,
+      primary_surah: targetSurah,
+      active_surah_id: targetSurah.id,
+      surah_part: currentPart,
+      surah_parts_total: totalParts,
+      surahs: [targetSurah],
+      lines: filteredLines,
+      verses: filteredVerses,
+      prev_page: pageNumber > targetSurah.page_start ? pageNumber - 1 : null,
+      next_page: pageNumber < targetSurah.page_end ? pageNumber + 1 : null,
+    };
   }
 
   if (p === '/api/profiles' && method === 'GET') {

@@ -61,6 +61,10 @@ const state = {
   catalogTab: 'juz', // 'juz' | 'surah'
   activeJuz: 30,
   activePage: null,
+  activeSurahId: null,
+  juzSubTab: 'surah', // 'surah' | 'pojok'
+  juzPagesData: null,
+  prevPage: null,
   nextPage: null,
 };
 
@@ -106,6 +110,9 @@ const els = {
   btnBackJuz: document.getElementById('btn-back-juz'),
   pagesViewTitle: document.getElementById('pages-view-title'),
   pagesViewSub: document.getElementById('pages-view-sub'),
+  tabJuzSurahs: document.getElementById('tab-juz-surahs'),
+  tabJuzPojok: document.getElementById('tab-juz-pojok'),
+  pagesHelper: document.getElementById('pages-helper'),
   pagesGrid: document.getElementById('pages-grid'),
 
   btnBackPages: document.getElementById('btn-back-pages'),
@@ -453,7 +460,10 @@ function renderSurahGrid(query) {
     const title = document.createElement('strong');
     title.textContent = `${s.id}. ${s.name_simple}`;
     const sub = document.createElement('span');
-    sub.textContent = `${s.name_indonesian} · ${s.verses_count} ayat · Hal ${s.page_start}`;
+    const pojokLabel = s.pojok_start
+      ? `Juz ${s.juz_start || '?'} Pojok ${s.pojok_start}${s.pojok_end && s.pojok_end !== s.pojok_start ? `-${s.pojok_end}` : ''}`
+      : `Hal ${s.page_start}`;
+    sub.textContent = `${s.name_indonesian} · ${s.verses_count} ayat · ${pojokLabel}`;
     meta.appendChild(title);
     meta.appendChild(sub);
 
@@ -481,7 +491,7 @@ function renderSurahGrid(query) {
 
     card.addEventListener('click', () => {
       playSfx('hint');
-      openPageGame(s.page_start);
+      openPageGame(s.page_start, { surahId: s.id });
     });
     els.surahGrid.appendChild(card);
   }
@@ -554,7 +564,7 @@ async function loadJuzGrid() {
     bar.appendChild(fill);
 
     const count = document.createElement('span');
-    count.textContent = `${j.completed_pages}/${j.total_pages} hal`;
+    count.textContent = `${j.completed_pages}/${j.total_pages} pojok`;
 
     progRow.appendChild(bar);
     progRow.appendChild(count);
@@ -568,21 +578,92 @@ async function loadJuzGrid() {
   }
 }
 
-async function openJuzPages(juzNumber, { pushHistory = true } = {}) {
-  stopVerseAudio();
-  state.activeJuz = juzNumber;
-  const modeName = MODE_LABELS[state.mode] || 'Susun Ayat';
-  const levelLabel = state.level === 2 ? 'Hebat' : 'Mudah';
-  els.pagesViewTitle.textContent = juzNumber === 30 ? 'Juz 30 · Surah Pendek' : `Juz ${juzNumber}`;
-  els.pagesViewSub.textContent =
-    state.mode === 'baca' ? modeName : `${modeName} · ${levelLabel}`;
+function renderJuzSubView() {
+  const data = state.juzPagesData;
+  if (!data) return;
+  const juzNumber = state.activeJuz;
+  const isPojok = state.juzSubTab === 'pojok';
 
-  const effectiveLevel = state.mode === 'baca' ? 1 : state.level;
-  const data = await api(
-    `/api/juz/${juzNumber}/pages?profileId=${state.activeProfileId}&mode=${state.mode}&level=${effectiveLevel}`
-  );
+  if (els.tabJuzSurahs) {
+    els.tabJuzSurahs.classList.toggle('active', !isPojok);
+    els.tabJuzSurahs.setAttribute('aria-selected', String(!isPojok));
+  }
+  if (els.tabJuzPojok) {
+    els.tabJuzPojok.classList.toggle('active', isPojok);
+    els.tabJuzPojok.setAttribute('aria-selected', String(isPojok));
+  }
+  if (els.pagesHelper) {
+    els.pagesHelper.textContent = isPojok
+      ? `📐 Tampilan Per Pojok (Mushaf 15 Baris · Juz ${juzNumber} ada ${data.pojok_total || data.pages?.length || 0} pojok). 1 kartu = 1 halaman mushaf!`
+      : `👆 Setiap surat dipisah sendiri (tidak digabung). Ketuk salah satu surat untuk belajar & menghafal!`;
+  }
 
   els.pagesGrid.replaceChildren();
+
+  if (!isPojok && Array.isArray(data.surahs) && data.surahs.length > 0) {
+    for (const s of data.surahs) {
+      const visual = getSurahVisual(s.id);
+      const card = document.createElement('button');
+      card.type = 'button';
+      card.className = `page-card ${visual.toneClass}`;
+
+      const head = document.createElement('div');
+      head.className = 'page-card-head';
+
+      const headLeft = document.createElement('div');
+      headLeft.className = 'page-card-identity';
+
+      const iconTile = document.createElement('span');
+      iconTile.className = 'page-icon-tile';
+      iconTile.setAttribute('aria-hidden', 'true');
+      iconTile.textContent = visual.icon;
+
+      const badge = document.createElement('span');
+      badge.className = 'page-badge';
+      badge.textContent = `Surat ${s.id}`;
+
+      headLeft.appendChild(iconTile);
+      headLeft.appendChild(badge);
+
+      const playChip = document.createElement('span');
+      playChip.className = 'mini-play-chip';
+      playChip.textContent = '▶ Main';
+
+      head.appendChild(headLeft);
+      head.appendChild(playChip);
+
+      const surah = document.createElement('div');
+      surah.className = 'page-surah';
+      surah.textContent = `${s.name_simple}${s.name_indonesian ? ` (${s.name_indonesian})` : ''}`;
+
+      const range = document.createElement('div');
+      range.className = 'page-range surah-card-meta';
+
+      const pojokBadge = document.createElement('span');
+      pojokBadge.className = 'pojok-badge';
+      const pojokRange =
+        s.pojok_end && s.pojok_end !== s.pojok_start
+          ? `${s.pojok_start}–${s.pojok_end}`
+          : `${s.pojok_start || '?'}`;
+      pojokBadge.textContent = `📐 Juz ${s.juz_number || juzNumber} · Pojok ${pojokRange}`;
+
+      const infoSpan = document.createElement('span');
+      infoSpan.textContent = `${s.verses_count} ayat · Hal ${s.page_start}${s.page_end > s.page_start ? `–${s.page_end}` : ''}`;
+
+      range.appendChild(pojokBadge);
+      range.appendChild(infoSpan);
+
+      card.appendChild(head);
+      card.appendChild(surah);
+      card.appendChild(range);
+
+      card.addEventListener('click', () => openPageGame(s.page_start, { surahId: s.id }));
+      els.pagesGrid.appendChild(card);
+    }
+    return;
+  }
+
+  const pojokTotal = data.pojok_total || (data.pages || []).length;
   for (const p of data.pages || []) {
     const surahIdForVisual = p.primary_surah_id || p.primary_surah?.id || p.page_number;
     const visual = getSurahVisual(surahIdForVisual);
@@ -603,7 +684,7 @@ async function openJuzPages(juzNumber, { pushHistory = true } = {}) {
 
     const badge = document.createElement('span');
     badge.className = 'page-badge';
-    badge.textContent = `Hal ${p.page_number}`;
+    badge.textContent = `Pojok ${p.pojok_number || p.level_index}/${pojokTotal}`;
 
     headLeft.appendChild(iconTile);
     headLeft.appendChild(badge);
@@ -621,15 +702,39 @@ async function openJuzPages(juzNumber, { pushHistory = true } = {}) {
 
     const range = document.createElement('div');
     range.className = 'page-range';
-    range.textContent = `Ayat ${p.verse_range}`;
+    range.textContent = `Hal ${p.page_number} · Ayat ${p.verse_range}`;
 
     card.appendChild(head);
     card.appendChild(surah);
     card.appendChild(range);
 
-    card.addEventListener('click', () => openPageGame(p.page_number));
+    card.addEventListener('click', () => openPageGame(p.page_number, { surahId: null }));
     els.pagesGrid.appendChild(card);
   }
+}
+
+async function openJuzPages(juzNumber, { pushHistory = true, subTab = null } = {}) {
+  stopVerseAudio();
+  state.activeJuz = juzNumber;
+  if (subTab === 'surah' || subTab === 'pojok') {
+    state.juzSubTab = subTab;
+  }
+  const modeName = MODE_LABELS[state.mode] || 'Susun Ayat';
+  const levelLabel = state.level === 2 ? 'Hebat' : 'Mudah';
+  els.pagesViewTitle.textContent = juzNumber === 30 ? 'Juz 30 · Surah Pendek' : `Juz ${juzNumber}`;
+
+  const effectiveLevel = state.mode === 'baca' ? 1 : state.level;
+  const data = await api(
+    `/api/juz/${juzNumber}/pages?profileId=${state.activeProfileId}&mode=${state.mode}&level=${effectiveLevel}`
+  );
+  state.juzPagesData = data;
+  const pojokTotal = data.pojok_total || (data.pages || []).length;
+  els.pagesViewSub.textContent =
+    state.mode === 'baca'
+      ? `${modeName} · ${pojokTotal} Pojok`
+      : `${modeName} · ${levelLabel} · ${pojokTotal} Pojok`;
+
+  renderJuzSubView();
 
   updateUrlHash(`#juz/${juzNumber}/${state.mode}/${state.level}`, { push: pushHistory });
   showView('pages');
@@ -653,19 +758,37 @@ function setActiveBoard(mode) {
   }
 }
 
-async function openPageGame(pageNumber, { pushHistory = true, resumeVerseKey = null } = {}) {
+async function openPageGame(
+  pageNumber,
+  { pushHistory = true, resumeVerseKey = null, surahId = null } = {}
+) {
   stopVerseAudio();
   try {
+    const parsedSurahId = Number(surahId);
+    const normalizedSurahId =
+      Number.isInteger(parsedSurahId) && parsedSurahId >= 1 && parsedSurahId <= 114
+        ? parsedSurahId
+        : null;
+    state.activeSurahId = normalizedSurahId;
     state.activePage = pageNumber;
-    const pageData = await api(`/api/pages/${pageNumber}`);
-    state.activeJuz = pageData.juz_number;
+    const querySuffix = normalizedSurahId ? `?surahId=${normalizedSurahId}` : '';
+    const pageData = await api(`/api/pages/${pageNumber}${querySuffix}`);
+    state.activeJuz = pageData.juz_number || state.activeJuz;
     state.nextPage = pageData.next_page;
     state.prevPage = pageData.prev_page;
 
     els.btnPrevPage.disabled = !pageData.prev_page;
-    els.btnPrevPage.textContent = pageData.prev_page ? `‹ Hal ${pageData.prev_page}` : '‹ Awal';
+    els.btnPrevPage.textContent = pageData.prev_page
+      ? `‹ Hal ${pageData.prev_page}`
+      : normalizedSurahId
+        ? '‹ Awal Surat'
+        : '‹ Awal';
     els.btnNextPage.disabled = !pageData.next_page;
-    els.btnNextPage.textContent = pageData.next_page ? `Lanjut ${pageData.next_page} →` : 'Selesai';
+    els.btnNextPage.textContent = pageData.next_page
+      ? `Lanjut ${pageData.next_page} →`
+      : normalizedSurahId
+        ? 'Akhir Surat'
+        : 'Selesai';
 
     // Record bookmark silently
     api('/api/activity/bookmark', {
@@ -680,7 +803,14 @@ async function openPageGame(pageNumber, { pushHistory = true, resumeVerseKey = n
     }).catch(() => {});
 
     const surahName = pageData.primary_surah?.name_simple || `Halaman ${pageNumber}`;
-    els.gameSurahTitle.textContent = `${surahName} · hal ${pageNumber}`;
+    const pojokInfo = pageData.pojok_number
+      ? `Juz ${pageData.juz_number} Pojok ${pageData.pojok_number}/${pageData.pojok_total || 20}`
+      : `Juz ${pageData.juz_number || 1}`;
+    const partInfo =
+      normalizedSurahId && pageData.surah_parts_total > 1
+        ? ` · Bag ${pageData.surah_part}/${pageData.surah_parts_total}`
+        : '';
+    els.gameSurahTitle.textContent = `${surahName} · ${pojokInfo} (Hal ${pageNumber}${partInfo})`;
     els.gameSurahArabic.textContent = pageData.primary_surah?.name_arabic || '';
     els.btnGameLevelToggle.textContent =
       state.level === 2 ? '🦁 Hebat' : '🐣 Mudah';
@@ -711,7 +841,7 @@ async function openPageGame(pageNumber, { pushHistory = true, resumeVerseKey = n
       const certTitle = document.createElement('strong');
       certTitle.textContent = `🏆 Sertifikat Apresiasi · ${activeProfile.name}`;
       const certBody = document.createElement('span');
-      certBody.textContent = `Telah menuntaskan ${surahName} (Halaman ${pageNumber}) pada ${MODE_LABELS[state.mode] || 'Latihan'}!`;
+      certBody.textContent = `Telah menuntaskan ${surahName} (${pojokInfo}, Hal ${pageNumber}) pada ${MODE_LABELS[state.mode] || 'Latihan'}!`;
       els.winCertificate.appendChild(certTitle);
       els.winCertificate.appendChild(certBody);
 
@@ -781,7 +911,8 @@ async function openPageGame(pageNumber, { pushHistory = true, resumeVerseKey = n
         progressTextEl: els.gameProgressText,
         progressFillEl: els.gameProgressFill,
         murottalBtnEl: els.btnPlayAudio,
-        onNavigatePage: (targetPage) => openPageGame(targetPage),
+        onNavigatePage: (targetPage) =>
+          openPageGame(targetPage, { surahId: state.activeSurahId }),
         onAudioBookmarkSaved: syncResumeAudioUI,
         onMarkRead: async () => {
           await api('/api/activity/bookmark', {
@@ -800,12 +931,15 @@ async function openPageGame(pageNumber, { pushHistory = true, resumeVerseKey = n
         onTestMemory: () => {
           state.mode = 'ayat';
           for (const c of els.modeCards) c.classList.toggle('active', c.dataset.mode === 'ayat');
-          openPageGame(pageNumber);
+          openPageGame(pageNumber, { surahId: state.activeSurahId });
         },
       });
     }
 
-    updateUrlHash(`#game/${state.mode}/${state.level}/${pageNumber}`, { push: pushHistory });
+    const hashRoute = normalizedSurahId
+      ? `#surah/${normalizedSurahId}/${state.mode}/${state.level}/${pageNumber}`
+      : `#game/${state.mode}/${state.level}/${pageNumber}`;
+    updateUrlHash(hashRoute, { push: pushHistory });
     showView('game', { stopAudio: false });
   } catch (err) {
     showToast(err.message || 'Gagal memuat halaman');
@@ -1166,12 +1300,23 @@ els.btnResumeAudio?.addEventListener('click', () => {
   if (!saved || !saved.pageNumber) return;
   state.mode = 'baca';
   syncModeAndLevelUI();
-  openPageGame(saved.pageNumber, { resumeVerseKey: saved.verseKey });
+  openPageGame(saved.pageNumber, {
+    resumeVerseKey: saved.verseKey,
+    surahId: saved.surahId || null,
+  });
 });
 
 els.btnJumpJuz30Hero?.addEventListener('click', () => openJuzPages(30));
-els.btnJumpFatihah?.addEventListener('click', () => openPageGame(1));
+els.btnJumpFatihah?.addEventListener('click', () => openPageGame(1, { surahId: 1 }));
 els.btnJumpJuz30.addEventListener('click', () => openJuzPages(30));
+els.tabJuzSurahs?.addEventListener('click', () => {
+  state.juzSubTab = 'surah';
+  renderJuzSubView();
+});
+els.tabJuzPojok?.addEventListener('click', () => {
+  state.juzSubTab = 'pojok';
+  renderJuzSubView();
+});
 els.btnQariHome?.addEventListener('click', openQariDialog);
 els.btnQariPicker?.addEventListener('click', openQariDialog);
 els.btnStopAudio?.addEventListener('click', () => stopVerseAudio());
@@ -1197,12 +1342,12 @@ els.btnBackPages.addEventListener('click', () => {
 
 els.btnPrevPage.addEventListener('click', () => {
   stopVerseAudio();
-  if (state.prevPage) openPageGame(state.prevPage);
+  if (state.prevPage) openPageGame(state.prevPage, { surahId: state.activeSurahId });
 });
 
 els.btnNextPage.addEventListener('click', () => {
   stopVerseAudio();
-  if (state.nextPage) openPageGame(state.nextPage);
+  if (state.nextPage) openPageGame(state.nextPage, { surahId: state.activeSurahId });
 });
 
 els.soundBtn.addEventListener('click', () => {
@@ -1289,20 +1434,20 @@ els.btnGameLevelToggle.addEventListener('click', async () => {
   state.level = state.level === 1 ? 2 : 1;
   for (const b of els.levelBtns) b.classList.toggle('active', Number(b.dataset.level) === state.level);
   if (state.activePage) {
-    await openPageGame(state.activePage);
+    await openPageGame(state.activePage, { surahId: state.activeSurahId });
   }
 });
 
 els.btnWinNext.addEventListener('click', () => {
   stopVerseAudio();
   els.winDialog.close();
-  if (state.nextPage) openPageGame(state.nextPage);
+  if (state.nextPage) openPageGame(state.nextPage, { surahId: state.activeSurahId });
 });
 
 els.btnWinReplay.addEventListener('click', () => {
   stopVerseAudio();
   els.winDialog.close();
-  if (state.activePage) openPageGame(state.activePage);
+  if (state.activePage) openPageGame(state.activePage, { surahId: state.activeSurahId });
 });
 
 els.btnWinList.addEventListener('click', () => {
@@ -1315,6 +1460,27 @@ async function restoreFromHash({ pushHistory = false } = {}) {
   stopVerseAudio();
   const raw = window.location.hash.replace(/^#/, '');
   const parts = raw.split('/').filter(Boolean);
+
+  if (parts[0] === 'surah' && parts.length >= 5) {
+    const surahId = Number(parts[1]);
+    const mode = MODE_LABELS[parts[2]] ? parts[2] : 'ayat';
+    const level = Number(parts[3]) === 2 ? 2 : 1;
+    const page = Number(parts[4]);
+    if (
+      Number.isInteger(surahId) &&
+      surahId >= 1 &&
+      surahId <= 114 &&
+      Number.isInteger(page) &&
+      page >= 1 &&
+      page <= 604
+    ) {
+      state.mode = mode;
+      state.level = level;
+      syncModeAndLevelUI();
+      await openPageGame(page, { pushHistory, surahId });
+      return true;
+    }
+  }
 
   if (parts[0] === 'game' && parts.length >= 4) {
     const mode = MODE_LABELS[parts[1]] ? parts[1] : 'ayat';
