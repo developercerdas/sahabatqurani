@@ -213,6 +213,17 @@ function run() {
     );
   }
 
+  // Cache-bust main entry CSS/JS on dist/index.html so GitHub Pages CDN never serves stale JS/CSS
+  const distIndexPath = path.join(DIST_DIR, 'index.html');
+  if (fs.existsSync(distIndexPath)) {
+    const buildTag = String(Date.now());
+    let indexHtml = fs.readFileSync(distIndexPath, 'utf8');
+    indexHtml = indexHtml
+      .replace(/href="css\/style\.css(?:\?v=[^"]*)?"/g, `href="css/style.css?v=${buildTag}"`)
+      .replace(/src="js\/app\.js(?:\?v=[^"]*)?"/g, `src="js/app.js?v=${buildTag}"`);
+    fs.writeFileSync(distIndexPath, indexHtml, 'utf8');
+  }
+
   db.close();
   console.log('Selesai! Bundle statis siap di D:\\APLIKASI\\alquran-play\\dist');
 }
