@@ -368,5 +368,73 @@ export function createQuranRouter(quranDb, appDb) {
     });
   });
 
+  // GET /api/juz/:juzNumber/verses — untuk kuis acak Muroja'ah per Juz / Surah / Pojok
+  router.get('/juz/:juzNumber/verses', (req, res) => {
+    const juzNumber = Number(req.params.juzNumber);
+    if (!Number.isInteger(juzNumber) || juzNumber < 1 || juzNumber > 30) {
+      return res.status(400).json({ error: 'Juz harus antara 1 sampai 30' });
+    }
+
+    const pages = quranDb
+      .prepare('SELECT page_number FROM pages WHERE juz_number = ? ORDER BY page_number ASC')
+      .all(juzNumber);
+    if (!pages.length) {
+      return res.json({ juz_number: juzNumber, verses: [] });
+    }
+
+    const minPage = pages[0].page_number;
+    const maxPage = pages[pages.length - 1].page_number;
+    const pojokMap = getPagePojokMap();
+    const surahsMap = getSurahsMap();
+
+    const verseRows = quranDb
+      .prepare(`
+        SELECT DISTINCT v.verse_key, v.chapter_id, v.verse_number, v.page_number, v.translation_id
+        FROM verses v
+        JOIN words w ON w.verse_key = v.verse_key
+        WHERE w.page_number BETWEEN ? AND ?
+        ORDER BY v.chapter_id ASC, v.verse_number ASC
+      `)
+      .all(minPage, maxPage);
+
+    const wordRows = quranDb
+      .prepare(`
+        SELECT w.verse_key, w.text_uthmani
+        FROM words w
+        JOIN verses v ON v.verse_key = w.verse_key
+        WHERE w.char_type = 'word' AND v.verse_key IN (
+          SELECT DISTINCT w2.verse_key FROM words w2 WHERE w2.page_number BETWEEN ? AND ?
+        )
+        ORDER BY v.chapter_id ASC, v.verse_number ASC, w.position ASC
+      `)
+      .all(minPage, maxPage);
+
+    const wordsByKey = new Map();
+    for (const w of wordRows) {
+      if (!wordsByKey.has(w.verse_key)) wordsByKey.set(w.verse_key, []);
+      wordsByKey.get(w.verse_key).push(w.text_uthmani);
+    }
+
+    const verses = verseRows.map((v) => {
+      const s = surahsMap.get(v.chapter_id);
+      const pm = pojokMap.get(v.page_number) || { pojok_number: 1, pojok_total: pages.length };
+      return {
+        verse_key: v.verse_key,
+        chapter_id: v.chapter_id,
+        verse_number: v.verse_number,
+        page_number: v.page_number,
+        pojok_number: pm.pojok_number,
+        pojok_total: pm.pojok_total,
+        surah_name: s?.name_simple || '',
+        surah_arabic: s?.name_arabic || '',
+        text_uthmani: (wordsByKey.get(v.verse_key) || []).join(' '),
+        translation_id: v.translation_id,
+        audio_url: `https://verses.quran.com/Alafasy/mp3/${pad3(v.chapter_id)}${pad3(v.verse_number)}.mp3`,
+      };
+    });
+
+    res.json({ juz_number: juzNumber, verses });
+  });
+
   return router;
 }

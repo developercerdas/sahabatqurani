@@ -17,6 +17,7 @@ export function renderBacaMushaf({
   pageData,
   profileId = 1,
   initialResumeVerseKey = null,
+  initialBlindMode = 0, // 0 = terbuka, 1 = pancingan kata pertama, 2 = tutup penuh
   boardEl,
   progressTextEl,
   progressFillEl,
@@ -24,6 +25,7 @@ export function renderBacaMushaf({
   onNavigatePage,
   onMarkRead,
   onTestMemory,
+  onMurojaahReview,
   onAudioBookmarkSaved,
 }) {
   stopVerseAudio();
@@ -144,9 +146,41 @@ export function renderBacaMushaf({
   testMemoryBtn.className = 'btn-primary-pill';
   testMemoryBtn.textContent = '🎯 Uji Hafalan Halaman Ini';
 
+  let blindMode = [1, 2].includes(Number(initialBlindMode)) ? Number(initialBlindMode) : 0;
+  const wordSpans = [];
+
+  const blindToggleBtn = document.createElement('button');
+  blindToggleBtn.type = 'button';
+  blindToggleBtn.id = 'btn-murojaah-blind';
+  blindToggleBtn.className = 'btn-murojaah-blind';
+
+  const syncBlindUI = () => {
+    const labels = [
+      '🙈 Tutup Ayat (Muroja\'ah)',
+      '👁️ Mode: Awal Ayat · Ketuk Ubah',
+      '🔒 Mode: Tutup Penuh · Ketuk Buka',
+    ];
+    blindToggleBtn.textContent = labels[blindMode];
+    blindToggleBtn.classList.toggle('active', blindMode > 0);
+    paper.classList.toggle('paper-murojaah-blind', blindMode > 0);
+    for (const sp of wordSpans) {
+      const pos = Number(sp.dataset.tokenPos || 1);
+      const shouldHide = blindMode === 2 || (blindMode === 1 && pos > 1);
+      sp.classList.toggle('word-murojaah-hidden', shouldHide);
+      if (!shouldHide) sp.classList.remove('word-murojaah-peek');
+    }
+    murojaahEvalBar.hidden = blindMode === 0;
+  };
+
+  blindToggleBtn.addEventListener('click', () => {
+    blindMode = (blindMode + 1) % 3;
+    syncBlindUI();
+  });
+
   actionBar.appendChild(autoPlayBtn);
   actionBar.appendChild(stopPlayBtn);
   actionBar.appendChild(resumeAudioBtn);
+  actionBar.appendChild(blindToggleBtn);
   actionBar.appendChild(transToggleBtn);
   actionBar.appendChild(markReadBtn);
   actionBar.appendChild(testMemoryBtn);
@@ -204,6 +238,13 @@ export function renderBacaMushaf({
         const span = document.createElement('span');
         span.className = 'word-slot filled word-qurancom';
         span.textContent = token.text_uthmani;
+        span.dataset.tokenPos = String(token.position || 1);
+        span.addEventListener('click', () => {
+          if (blindMode > 0 && span.classList.contains('word-murojaah-hidden')) {
+            span.classList.toggle('word-murojaah-peek');
+          }
+        });
+        wordSpans.push(span);
         trackVerseEl(token.verse_key, span);
         lineEl.appendChild(span);
       } else {
@@ -312,10 +353,60 @@ export function renderBacaMushaf({
   murottalBtnEl.onclick = () =>
     toggleVersePlaylist(verses, 0, murottalBtnEl, highlightActiveVerse);
 
+  // Muroja'ah Self-Evaluation Bar (muncul saat Mode Tutup Ayat aktif)
+  const murojaahEvalBar = document.createElement('div');
+  murojaahEvalBar.className = 'murojaah-eval-bar';
+  murojaahEvalBar.hidden = blindMode === 0;
+
+  const evalInfo = document.createElement('div');
+  evalInfo.className = 'murojaah-eval-info';
+  const evalTitle = document.createElement('strong');
+  evalTitle.textContent = '🙈 Mode Muroja\'ah Tutup Ayat Aktif';
+  const evalSub = document.createElement('span');
+  evalSub.textContent = 'Ketuk kata mana saja untuk mengintip sebentar, lalu catat hasil hafalanmu:';
+  evalInfo.appendChild(evalTitle);
+  evalInfo.appendChild(evalSub);
+
+  const evalActions = document.createElement('div');
+  evalActions.className = 'murojaah-eval-actions';
+
+  const btnEvalWeak = document.createElement('button');
+  btnEvalWeak.type = 'button';
+  btnEvalWeak.className = 'btn-eval-weak';
+  btnEvalWeak.textContent = '🔁 Perlu Diulang';
+
+  const btnEvalPass = document.createElement('button');
+  btnEvalPass.type = 'button';
+  btnEvalPass.className = 'btn-eval-pass';
+  btnEvalPass.textContent = '✅ Lancar! Catat Muroja\'ah';
+
+  const surahIdsOnView = [...new Set(verses.map((v) => v.chapter_id))];
+  btnEvalWeak.addEventListener('click', () => {
+    btnEvalWeak.disabled = true;
+    btnEvalPass.disabled = false;
+    btnEvalWeak.textContent = '✓ Tercatat Perlu Diulang';
+    onMurojaahReview?.({ passed: false, surahIds: surahIdsOnView });
+  });
+
+  btnEvalPass.addEventListener('click', () => {
+    btnEvalPass.disabled = true;
+    btnEvalWeak.disabled = false;
+    btnEvalPass.textContent = '🌟 Tercatat Lancar!';
+    onMurojaahReview?.({ passed: true, surahIds: surahIdsOnView });
+  });
+
+  evalActions.appendChild(btnEvalWeak);
+  evalActions.appendChild(btnEvalPass);
+  murojaahEvalBar.appendChild(evalInfo);
+  murojaahEvalBar.appendChild(evalActions);
+
   boardEl.appendChild(actionBar);
   boardEl.appendChild(paper);
+  boardEl.appendChild(murojaahEvalBar);
   boardEl.appendChild(transBox);
   boardEl.appendChild(navRow);
+
+  syncBlindUI();
 
   const scheduleFit = () => requestAnimationFrame(() => fitMushafLines(paper));
   scheduleFit();

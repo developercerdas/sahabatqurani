@@ -167,6 +167,8 @@ export function startSambungGame({
     }
 
     const options = shuffleArray([q.answer, ...distractors]);
+    const revealThreshold = Math.min(3, Math.max(1, options.length - 1));
+    let wrongAttempts = 0;
     const optionsGrid = document.createElement('div');
     optionsGrid.className = 'sambung-options';
 
@@ -177,6 +179,7 @@ export function startSambungGame({
         playSfx('correct');
         const praise = speakPraise(q.answer.audio_url);
         nextMsg.textContent = `🎉 ${praise} Ayat ${q.answer.verse_number} benar!`;
+        btn.classList.remove('correct-guide');
         btn.classList.add('correct');
 
         dropZone.classList.remove('drop-hover');
@@ -193,26 +196,39 @@ export function startSambungGame({
         nextBar.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
       } else {
         mistakes++;
+        wrongAttempts++;
         playSfx('wrong');
         btn.disabled = true;
         btn.classList.remove('wrong-shake');
         void btn.offsetWidth;
         btn.classList.add('wrong-shake', 'eliminated');
 
-        for (const optBtn of optionsGrid.querySelectorAll('.sambung-option-btn')) {
-          if (optBtn.querySelector('.opt-arab')?.textContent === q.answer.text_uthmani) {
-            optBtn.classList.add('correct-guide');
+        if (wrongAttempts >= revealThreshold) {
+          for (const optBtn of optionsGrid.querySelectorAll('.sambung-option-btn')) {
+            if (optBtn.querySelector('.opt-arab')?.textContent === q.answer.text_uthmani) {
+              optBtn.classList.add('correct-guide');
+            }
           }
+          showFriendlyCoach({
+            containerEl: askLabel,
+            buddy: '🦉',
+            message: `Sudah salah ${wrongAttempts}x! Ini ayat yang benar (seret/ketuk kotak hijau):`,
+            chipText: 'Dengar Ayat Benar',
+            isArabic: false,
+            audioUrl: q.answer.audio_url,
+          });
+          speakCorrection('Sudah salah tiga kali, ini ayat yang benar', q.answer.audio_url);
+        } else {
+          showFriendlyCoach({
+            containerEl: askLabel,
+            buddy: '🦉',
+            message: `Belum tepat (Salah ${wrongAttempts}/3). Ayo coba pilih ayat lainnya!`,
+            chipText: 'Putar Ayat Soal',
+            isArabic: false,
+            audioUrl: q.prompt.audio_url,
+          });
+          speakCorrection('Belum tepat, ayo coba lagi', null);
         }
-        showFriendlyCoach({
-          containerEl: askLabel,
-          buddy: '🦉',
-          message: 'Hampir betul! Seret atau ketuk ayat hijau:',
-          chipText: 'Dengar Ayat Benar',
-          isArabic: false,
-          audioUrl: q.answer.audio_url,
-        });
-        speakCorrection('Hampir betul, yuk pilih ayat yang benar', q.answer.audio_url);
       }
     };
 

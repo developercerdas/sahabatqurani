@@ -2904,6 +2904,10 @@ body[data-mushaf-theme="blossom"] .sambung-prompt-card {
     font-size: 0.8rem;
   }
 
+  .catalog-tab-murojaah {
+    grid-column: 1 / -1;
+  }
+
   .surah-icon-tile {
     inline-size: 52px;
     block-size: 52px;
@@ -3151,5 +3155,465 @@ body[data-mushaf-theme="blossom"] .sambung-prompt-card {
 
   .word-qurancom {
     padding: 0 1px;
+  }
+}
+
+/* ========================================================
+   TAB MUROJA'AH · Kuis Acak, Tutup Ayat & Jadwal Hafalan
+   ======================================================== */
+.catalog-tab-murojaah {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+
+.tab-due-badge {
+  background: #F59E0B;
+  color: #2A1B02;
+  font-size: 0.72rem;
+  font-weight: 800;
+  border-radius: 999px;
+  padding: 1px 7px;
+  line-height: 1.4;
+}
+
+.tab-due-badge[hidden] {
+  display: none;
+}
+
+.murojaah-panel {
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.murojaah-stats-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.murojaah-stat-card {
+  border-radius: 18px;
+  padding: 14px 16px;
+  border: 1.5px solid var(--border);
+  background: var(--surface);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.murojaah-stat-card.tone-emerald {
+  background: #F0FAF4;
+  border-color: #A7DEC0;
+}
+
+.murojaah-stat-card.tone-gold {
+  background: #FFF9EB;
+  border-color: #F4D58D;
+}
+
+.murojaah-stat-card.tone-sky {
+  background: #F0F7FF;
+  border-color: #B4D7FA;
+}
+
+.m-stat-label {
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: var(--muted);
+}
+
+.m-stat-val {
+  font-size: 1.25rem;
+  font-weight: 800;
+  color: var(--emerald-dark);
+}
+
+.m-target-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.m-target-select {
+  border: 1.5px solid #9EC5ED;
+  border-radius: 999px;
+  padding: 4px 10px;
+  background: #FFFFFF;
+  font-weight: 700;
+  font-size: 0.8rem;
+  color: var(--ink);
+}
+
+.murojaah-builder-card,
+.murojaah-tracker-card {
+  background: var(--surface);
+  border: 1.5px solid var(--border);
+  border-radius: 20px;
+  padding: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.murojaah-builder-head,
+.murojaah-tracker-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.murojaah-builder-head h3,
+.murojaah-tracker-head h3 {
+  margin: 0 0 4px;
+  font-size: 1.08rem;
+  color: var(--emerald-dark);
+}
+
+.murojaah-builder-head p,
+.murojaah-tracker-head p {
+  margin: 0;
+  font-size: 0.86rem;
+  color: var(--muted);
+}
+
+.btn-murojaah-due-cta {
+  background: linear-gradient(135deg, #FEF08A 0%, #F59E0B 100%);
+  color: #3A2200;
+  border: 1.5px solid #D97706;
+  border-radius: 999px;
+  padding: 9px 16px;
+  font-weight: 800;
+  font-size: 0.86rem;
+  cursor: pointer;
+}
+
+.btn-murojaah-due-cta[hidden] {
+  display: none;
+}
+
+.murojaah-builder-controls {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.m-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.m-field span {
+  font-size: 0.8rem;
+  font-weight: 800;
+  color: var(--emerald-dark);
+}
+
+.m-field select,
+.m-tracker-search {
+  border: 1.5px solid var(--border);
+  border-radius: 12px;
+  padding: 9px 12px;
+  background: var(--surface-soft);
+  font-size: 0.88rem;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.m-pill-group {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.m-pill {
+  background: var(--surface-soft);
+  border: 1.5px solid var(--border);
+  border-radius: 999px;
+  padding: 6px 13px;
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: var(--ink);
+  cursor: pointer;
+}
+
+.m-pill.active {
+  background: var(--emerald);
+  border-color: var(--emerald);
+  color: #FFFFFF;
+}
+
+.murojaah-builder-footer {
+  display: flex;
+  justify-content: flex-start;
+}
+
+.murojaah-filter-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.m-tracker-search {
+  min-inline-size: 220px;
+  flex: 1;
+  max-inline-size: 360px;
+}
+
+.murojaah-surah-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
+  gap: 10px;
+}
+
+.murojaah-surah-item {
+  border: 1.5px solid var(--border);
+  border-radius: 16px;
+  padding: 12px 14px;
+  background: var(--surface-soft);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.murojaah-surah-item.status-strong {
+  background: #F3FBF6;
+  border-color: #9BD4B5;
+}
+
+.murojaah-surah-item.status-due {
+  background: #FFFBF0;
+  border-color: #F3D17A;
+}
+
+.murojaah-surah-item.status-weak {
+  background: #FFF5F6;
+  border-color: #F5A3B0;
+}
+
+.m-surah-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.m-surah-title {
+  font-weight: 800;
+  color: var(--emerald-dark);
+  font-size: 0.96rem;
+}
+
+.m-status-chip {
+  font-size: 0.74rem;
+  font-weight: 800;
+  border-radius: 999px;
+  padding: 2px 9px;
+  white-space: nowrap;
+}
+
+.m-status-chip.strong {
+  background: #D1FAE5;
+  color: #065F46;
+}
+
+.m-status-chip.due {
+  background: #FEF3C7;
+  color: #92400E;
+}
+
+.m-status-chip.weak {
+  background: #FFE4E6;
+  color: #9F1239;
+}
+
+.m-surah-sub {
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+
+.m-surah-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.btn-m-toggle {
+  border: 1.5px solid var(--border);
+  background: #FFFFFF;
+  border-radius: 999px;
+  padding: 5px 12px;
+  font-size: 0.78rem;
+  font-weight: 800;
+  color: var(--ink);
+  cursor: pointer;
+}
+
+.btn-m-toggle.checked {
+  background: var(--emerald-soft);
+  border-color: var(--emerald);
+  color: var(--emerald-dark);
+}
+
+.btn-m-blind {
+  border: none;
+  background: var(--emerald);
+  color: #FFFFFF;
+  border-radius: 999px;
+  padding: 6px 13px;
+  font-size: 0.78rem;
+  font-weight: 800;
+  cursor: pointer;
+  margin-inline-start: auto;
+}
+
+/* Mode Tutup Ayat di Baca Mushaf */
+.btn-murojaah-blind {
+  background: #FFF9EB;
+  border: 1.5px solid #E5B94C;
+  color: #6B4E08;
+  border-radius: 999px;
+  padding: 7px 14px;
+  font-weight: 800;
+  font-size: 0.84rem;
+  cursor: pointer;
+}
+
+.btn-murojaah-blind.active {
+  background: #FEF3C7;
+  border-color: #D97706;
+  color: #451A03;
+  box-shadow: 0 2px 8px rgba(217, 119, 6, 0.2);
+}
+
+.word-slot.word-murojaah-hidden {
+  color: transparent !important;
+  background: #EFE7D3;
+  border-radius: 8px;
+  border-block-end: 2px dashed #C7B690;
+  cursor: pointer;
+  user-select: none;
+  transition: background-color 0.16s ease, color 0.16s ease;
+}
+
+.word-slot.word-murojaah-hidden.word-murojaah-peek {
+  color: var(--emerald-dark) !important;
+  background: #E8F4EE;
+  border-block-end-color: var(--emerald);
+}
+
+.murojaah-eval-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  background: #FFFDF7;
+  border: 2px solid #E5B94C;
+  border-radius: 18px;
+  padding: 14px 18px;
+  margin-block-end: 16px;
+}
+
+.murojaah-eval-bar[hidden] {
+  display: none;
+}
+
+.murojaah-eval-info {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.murojaah-eval-info strong {
+  color: var(--emerald-dark);
+  font-size: 0.94rem;
+}
+
+.murojaah-eval-info span {
+  color: var(--muted);
+  font-size: 0.82rem;
+}
+
+.murojaah-eval-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.btn-eval-weak {
+  background: #FFF1F2;
+  color: #9F1239;
+  border: 1.5px solid #FDA4AF;
+  border-radius: 999px;
+  padding: 8px 15px;
+  font-weight: 800;
+  font-size: 0.84rem;
+  cursor: pointer;
+}
+
+.btn-eval-pass {
+  background: var(--emerald);
+  color: #FFFFFF;
+  border: 1.5px solid var(--emerald-dark);
+  border-radius: 999px;
+  padding: 8px 16px;
+  font-weight: 800;
+  font-size: 0.84rem;
+  cursor: pointer;
+}
+
+.murojaah-quiz-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.quiz-step-pill {
+  background: var(--emerald-soft);
+  color: var(--emerald-dark);
+  border-radius: 999px;
+  padding: 4px 12px;
+  font-size: 0.8rem;
+  font-weight: 800;
+}
+
+.sambung-arab.murojaah-blind-prompt {
+  font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--emerald-dark);
+  background: #FFF9EB;
+  border: 1.5px dashed #E5B94C;
+  border-radius: 14px;
+  padding: 16px;
+}
+
+.opt-surah-ref {
+  font-size: 0.76rem;
+  font-weight: 800;
+  color: var(--muted);
+}
+
+@media (max-width: 640px) {
+  .murojaah-panel {
+    padding: 12px;
+  }
+
+  .murojaah-stats-grid,
+  .murojaah-builder-controls {
+    grid-template-columns: minmax(0, 1fr);
   }
 }

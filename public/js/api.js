@@ -298,6 +298,34 @@ async function staticApi(url, options = {}) {
     return { juz_number: juzNumber, pojok_total: meta?.total_pages || pages.length, pages, surahs };
   }
 
+  const juzVersesMatch = p.match(/^\/api\/juz\/(\d+)\/verses$/);
+  if (juzVersesMatch && method === 'GET') {
+    await ensureStaticMeta();
+    const juzNumber = Number(juzVersesMatch[1]);
+    if (!STATIC_CACHE.juzPages.has(juzNumber)) {
+      const bundle = await loadJson(`data-static/juz-${juzNumber}.json`);
+      STATIC_CACHE.juzPages.set(juzNumber, bundle);
+    }
+    const bundle = STATIC_CACHE.juzPages.get(juzNumber);
+    const pagesSorted = Object.values(bundle).sort((a, b) => a.page_number - b.page_number);
+    const seen = new Set();
+    const verses = [];
+    for (const pg of pagesSorted) {
+      for (const v of pg.verses || []) {
+        if (seen.has(v.verse_key)) continue;
+        seen.add(v.verse_key);
+        verses.push({
+          ...v,
+          page_number: pg.page_number,
+          pojok_number: pg.pojok_number || 1,
+          pojok_total: pg.pojok_total || pagesSorted.length,
+        });
+      }
+    }
+    verses.sort((a, b) => a.chapter_id - b.chapter_id || a.verse_number - b.verse_number);
+    return { juz_number: juzNumber, verses };
+  }
+
   const pageMatch = p.match(/^\/api\/pages\/(\d+)$/);
   if (pageMatch && method === 'GET') {
     await ensureStaticMeta();

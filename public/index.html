@@ -303,6 +303,9 @@
               <button type="button" id="btn-jump-juz30" class="btn-quick-juz">🌟 Juz 30</button>
               <button type="button" id="tab-juz" class="catalog-tab active" role="tab" aria-selected="true">30 Juz</button>
               <button type="button" id="tab-surah" class="catalog-tab" role="tab" aria-selected="false">114 Surah</button>
+              <button type="button" id="tab-murojaah" class="catalog-tab catalog-tab-murojaah" role="tab" aria-selected="false">
+                🔄 Muroja'ah <span id="murojaah-due-badge" class="tab-due-badge" hidden>0</span>
+              </button>
             </div>
           </div>
 
@@ -315,6 +318,112 @@
               <input type="search" id="surah-search-input" placeholder="Cari surah (contoh: Yasin, Al-Kahfi, Al-Mulk, An-Naba)..." aria-label="Cari surah">
             </div>
             <div id="surah-grid" class="surah-grid" aria-live="polite"></div>
+          </div>
+
+          <div id="murojaah-tab-panel" class="murojaah-panel" hidden>
+            <div class="murojaah-stats-grid">
+              <div class="murojaah-stat-card tone-emerald">
+                <span class="m-stat-label">⭐ Hafalan Saya</span>
+                <strong id="m-stat-memorized" class="m-stat-val">0 Surat</strong>
+              </div>
+              <div class="murojaah-stat-card tone-gold">
+                <span class="m-stat-label">🔔 Waktunya Muroja'ah</span>
+                <strong id="m-stat-due" class="m-stat-val">0 Perlu Ulang</strong>
+              </div>
+              <div class="murojaah-stat-card tone-sky">
+                <span class="m-stat-label">🎯 Target Harian</span>
+                <div class="m-target-row">
+                  <strong id="m-stat-today" class="m-stat-val">0/2</strong>
+                  <select id="m-daily-target-select" class="m-target-select" aria-label="Ubah target murojaah harian">
+                    <option value="1">1 / hari</option>
+                    <option value="2" selected>2 / hari</option>
+                    <option value="3">3 / hari</option>
+                    <option value="5">5 / hari</option>
+                  </select>
+                </div>
+              </div>
+            </div>
+
+            <div class="murojaah-builder-card">
+              <div class="murojaah-builder-head">
+                <div>
+                  <h3>🎲 Kuis Muroja'ah Acak (Gaya Tasmi')</h3>
+                  <p>Uji sambung ayat acak per Surat, per Juz, rentang Pojok, atau khusus hafalanmu sendiri.</p>
+                </div>
+                <button type="button" id="btn-murojaah-next-due" class="btn-murojaah-due-cta" hidden>
+                  🙈 Uji Jatuh Tempo Berikutnya →
+                </button>
+              </div>
+
+              <div class="murojaah-builder-controls">
+                <label class="m-field">
+                  <span>Cakupan Ayat</span>
+                  <select id="m-quiz-scope">
+                    <option value="hafalan">⭐ Hafalan Saya (Sesuai Jadwal)</option>
+                    <option value="juz:30" selected>🌟 Juz 30 · Surah Pendek</option>
+                  </select>
+                </label>
+
+                <label class="m-field">
+                  <span>Rentang Pojok</span>
+                  <select id="m-quiz-pojok-range">
+                    <option value="all">Semua Pojok</option>
+                    <option value="1-5">Pojok 1 – 5</option>
+                    <option value="6-10">Pojok 6 – 10</option>
+                    <option value="11-15">Pojok 11 – 15</option>
+                    <option value="16-25">Pojok 16 ke atas</option>
+                  </select>
+                </label>
+
+                <div class="m-field">
+                  <span>Mode Tantangan</span>
+                  <div class="m-pill-group" id="m-challenge-mode-group">
+                    <button type="button" class="m-pill active" data-challenge="text_audio">📖 Teks + Suara</button>
+                    <button type="button" class="m-pill" data-challenge="audio_only">🎧 Suara Qori Saja</button>
+                  </div>
+                </div>
+
+                <div class="m-field">
+                  <span>Jumlah Soal</span>
+                  <div class="m-pill-group" id="m-question-count-group">
+                    <button type="button" class="m-pill active" data-count="5">5 Soal</button>
+                    <button type="button" class="m-pill" data-count="8">8 Soal</button>
+                    <button type="button" class="m-pill" data-count="10">10 Soal</button>
+                  </div>
+                </div>
+              </div>
+
+              <div class="murojaah-builder-footer">
+                <button type="button" id="btn-start-murojaah-quiz" class="btn-primary-pill">
+                  🎲 Mulai Kuis Muroja'ah Acak →
+                </button>
+              </div>
+            </div>
+
+            <div class="murojaah-tracker-card">
+              <div class="murojaah-tracker-head">
+                <div>
+                  <h3>📅 Daftar Hafalan Saya &amp; Jadwal Muroja'ah</h3>
+                  <p>Tandai surat yang sudah dihafal, lalu cek status ingatan (🟢 Mutqin · 🟡 Waktunya Ulang · 🔴 Perlu Diulang).</p>
+                </div>
+                <button type="button" id="btn-mark-juz30-hafal" class="btn-back-compact">
+                  ✓ Tandai Semua Juz 30 Hafal
+                </button>
+              </div>
+
+              <div class="murojaah-filter-row">
+                <div class="m-pill-group" id="m-tracker-filter-group">
+                  <button type="button" class="m-pill active" data-filter="memorized">⭐ Hafalan Saya</button>
+                  <button type="button" class="m-pill" data-filter="due">🟡🔴 Jatuh Tempo</button>
+                  <button type="button" class="m-pill" data-filter="all">📖 Semua 114 Surah</button>
+                  <button type="button" class="m-pill" data-filter="pojok">📐 Per Pojok</button>
+                </div>
+                <select id="m-tracker-juz-select" class="m-target-select" hidden aria-label="Pilih Juz untuk daftar pojok"></select>
+                <input type="search" id="m-tracker-search" class="m-tracker-search" placeholder="Cari surat atau pojok..." aria-label="Cari surat atau pojok di murojaah">
+              </div>
+
+              <div id="murojaah-surah-list" class="murojaah-surah-list" aria-live="polite"></div>
+            </div>
           </div>
         </section>
 
@@ -395,6 +504,9 @@
 
         <!-- Mode Baca Mushaf Canvas -->
         <div id="baca-board" class="baca-board" hidden aria-label="Baca Mushaf Madinah"></div>
+
+        <!-- Mode Kuis Muroja'ah Acak Canvas -->
+        <div id="murojaah-board" class="sambung-board murojaah-board" hidden aria-label="Kuis Murojaah Acak"></div>
 
         <!-- Sticky Bottom Word Tray -->
         <div id="word-tray-dock" class="word-tray-dock">

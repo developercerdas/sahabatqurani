@@ -20,6 +20,18 @@ import { startAyatGame } from './game-ayat.js';
 import { startArtiGame } from './game-arti.js';
 import { startSambungGame } from './game-sambung.js';
 import { renderBacaMushaf } from './mode-baca.js';
+import { startMurojaahQuiz } from './game-murojaah.js';
+import {
+  loadMurojaahStore,
+  toggleSurahMemorized,
+  togglePageMemorized,
+  markSurahsMemorizedBulk,
+  setMurojaahDailyTarget,
+  recordMurojaahResult,
+  getMurojaahSummary,
+  getComputedItemStatus,
+  formatDaysUntilReview,
+} from './murojaah-store.js';
 
 const MUSHAF_THEMES = [
   { id: 'classic', label: 'Krem Klasik', swatch: '#FCF9F0', minStars: 0 },
@@ -43,6 +55,7 @@ const MODE_LABELS = {
   sambung: 'Sambung Ayat',
   arti: 'Susun Arti',
   baca: 'Baca Mushaf',
+  murojaah: "Muroja'ah Acak",
 };
 
 const GUIDE_BANNER_BY_MODE = {
@@ -50,15 +63,16 @@ const GUIDE_BANNER_BY_MODE = {
   sambung: '🚂 Baca atau dengarkan ayat di atas, lalu seret atau ketuk lanjutannya!',
   arti: '💡 Seret potongan arti ke kotak ayat (atau ketuk berurutan)!',
   baca: '🎧 Tekan ▶ Putar Berurutan untuk mendengar murottal, atau ketuk nomor ayat!',
+  murojaah: "🔄 Uji hafalan acak gaya tasmi' — baca atau dengarkan ayat lalu pilih lanjutannya!",
 };
 
 const state = {
   profiles: [],
   surahs: [],
   activeProfileId: Number(localStorage.getItem('mushaf_cerdas_profile_id')) || 1,
-  mode: 'ayat', // 'ayat' | 'sambung' | 'arti' | 'baca'
+  mode: 'ayat', // 'ayat' | 'sambung' | 'arti' | 'baca' | 'murojaah'
   level: 1, // 1 | 2
-  catalogTab: 'juz', // 'juz' | 'surah'
+  catalogTab: 'juz', // 'juz' | 'surah' | 'murojaah'
   activeJuz: 30,
   activePage: null,
   activeSurahId: null,
@@ -66,6 +80,11 @@ const state = {
   juzPagesData: null,
   prevPage: null,
   nextPage: null,
+  murojaahChallenge: 'text_audio',
+  murojaahCount: 5,
+  murojaahFilter: 'memorized',
+  murojaahTrackerJuz: 30,
+  lastMurojaahQuizCfg: null,
 };
 
 const els = {
@@ -100,8 +119,26 @@ const els = {
   progressLabel: document.getElementById('progress-label'),
   tabJuz: document.getElementById('tab-juz'),
   tabSurah: document.getElementById('tab-surah'),
+  tabMurojaah: document.getElementById('tab-murojaah'),
+  murojaahDueBadge: document.getElementById('murojaah-due-badge'),
   juzTabPanel: document.getElementById('juz-tab-panel'),
   surahTabPanel: document.getElementById('surah-tab-panel'),
+  murojaahTabPanel: document.getElementById('murojaah-tab-panel'),
+  mStatMemorized: document.getElementById('m-stat-memorized'),
+  mStatDue: document.getElementById('m-stat-due'),
+  mStatToday: document.getElementById('m-stat-today'),
+  mDailyTargetSelect: document.getElementById('m-daily-target-select'),
+  btnMurojaahNextDue: document.getElementById('btn-murojaah-next-due'),
+  mQuizScope: document.getElementById('m-quiz-scope'),
+  mQuizPojokRange: document.getElementById('m-quiz-pojok-range'),
+  mChallengeModeGroup: document.getElementById('m-challenge-mode-group'),
+  mQuestionCountGroup: document.getElementById('m-question-count-group'),
+  btnStartMurojaahQuiz: document.getElementById('btn-start-murojaah-quiz'),
+  btnMarkJuz30Hafal: document.getElementById('btn-mark-juz30-hafal'),
+  mTrackerFilterGroup: document.getElementById('m-tracker-filter-group'),
+  mTrackerJuzSelect: document.getElementById('m-tracker-juz-select'),
+  mTrackerSearch: document.getElementById('m-tracker-search'),
+  murojaahSurahList: document.getElementById('murojaah-surah-list'),
   surahSearchInput: document.getElementById('surah-search-input'),
   juzGrid: document.getElementById('juz-grid'),
   surahGrid: document.getElementById('surah-grid'),
@@ -126,6 +163,7 @@ const els = {
   artiBoard: document.getElementById('arti-board'),
   sambungBoard: document.getElementById('sambung-board'),
   bacaBoard: document.getElementById('baca-board'),
+  murojaahBoard: document.getElementById('murojaah-board'),
   wordTrayDock: document.getElementById('word-tray-dock'),
   trayPrompt: document.getElementById('tray-prompt'),
   wordTiles: document.getElementById('word-tiles'),
@@ -284,6 +322,7 @@ function syncHeaderUI() {
   els.btnResumeLast.textContent = `▶ Mulai Hal ${lastPage} (${lastModeLabel})`;
   syncQariUI();
   syncResumeAudioUI();
+  renderMurojaahDashboard();
 }
 
 function syncResumeAudioUI() {
@@ -746,21 +785,501 @@ function setActiveBoard(mode) {
   els.artiBoard.hidden = mode !== 'arti';
   els.sambungBoard.hidden = mode !== 'sambung';
   els.bacaBoard.hidden = mode !== 'baca';
+  if (els.murojaahBoard) els.murojaahBoard.hidden = mode !== 'murojaah';
 
   els.wordTrayDock.hidden = mode === 'baca' || mode === 'sambung';
-  els.wordTiles.hidden = mode === 'sambung';
-  if (mode === 'sambung' || mode === 'baca') {
+  els.wordTiles.hidden = mode === 'sambung' || mode === 'murojaah';
+  if (mode === 'sambung' || mode === 'baca' || mode === 'murojaah') {
     els.wordTiles.replaceChildren();
   }
-  els.btnGameLevelToggle.hidden = mode === 'baca';
+  els.btnGameLevelToggle.hidden = mode === 'baca' || mode === 'murojaah';
   if (els.gameGuideBanner) {
     els.gameGuideBanner.textContent = GUIDE_BANNER_BY_MODE[mode] || GUIDE_BANNER_BY_MODE.ayat;
   }
 }
 
+function initMurojaahScopeOptions() {
+  if (els.mQuizScope && els.mQuizScope.dataset.ready !== '1') {
+    for (let j = 1; j <= 29; j++) {
+      const opt = document.createElement('option');
+      opt.value = `juz:${j}`;
+      opt.textContent = `Juz ${j}`;
+      els.mQuizScope.appendChild(opt);
+    }
+    els.mQuizScope.dataset.ready = '1';
+  }
+  if (els.mTrackerJuzSelect && els.mTrackerJuzSelect.dataset.ready !== '1') {
+    for (let j = 30; j >= 1; j--) {
+      const opt = document.createElement('option');
+      opt.value = String(j);
+      opt.textContent = j === 30 ? '🌟 Juz 30' : `Juz ${j}`;
+      els.mTrackerJuzSelect.appendChild(opt);
+    }
+    els.mTrackerJuzSelect.value = String(state.murojaahTrackerJuz || 30);
+    els.mTrackerJuzSelect.dataset.ready = '1';
+  }
+}
+
+async function populateQuizPojokOptions(scopeValue) {
+  if (!els.mQuizPojokRange) return;
+  if (scopeValue === 'hafalan') {
+    els.mQuizPojokRange.disabled = true;
+    return;
+  }
+  els.mQuizPojokRange.disabled = false;
+  const juzNum = Number(String(scopeValue).replace('juz:', '')) || 30;
+  try {
+    const data = await api(`/api/juz/${juzNum}/pages?profileId=${state.activeProfileId}&mode=baca&level=1`);
+    const pages = data.pages || [];
+    const total = data.pojok_total || pages.length;
+    const prev = els.mQuizPojokRange.value;
+    els.mQuizPojokRange.replaceChildren();
+
+    const addOpt = (val, label) => {
+      const o = document.createElement('option');
+      o.value = val;
+      o.textContent = label;
+      els.mQuizPojokRange.appendChild(o);
+    };
+    addOpt('all', `Semua Pojok (1–${total})`);
+    if (total > 5) addOpt('1-5', 'Pojok 1 – 5');
+    if (total > 10) addOpt('6-10', 'Pojok 6 – 10');
+    if (total > 15) addOpt('11-15', 'Pojok 11 – 15');
+    if (total > 15) addOpt(`16-${total}`, `Pojok 16 – ${total}`);
+
+    for (const p of pages) {
+      const pn = p.pojok_number || p.level_index;
+      addOpt(`single:${pn}`, `📐 Khusus Pojok ${pn} (Hal ${p.page_number} · ${p.surah_names || ''})`);
+    }
+    if ([...els.mQuizPojokRange.options].some((o) => o.value === prev)) {
+      els.mQuizPojokRange.value = prev;
+    }
+  } catch {
+    // keep existing options on transient error
+  }
+}
+
+function renderMurojaahDashboard() {
+  if (!els.murojaahSurahList) return;
+  initMurojaahScopeOptions();
+  populateQuizPojokOptions(els.mQuizScope?.value || 'juz:30');
+  const summary = getMurojaahSummary(state.activeProfileId, state.surahs);
+
+  if (els.murojaahDueBadge) {
+    els.murojaahDueBadge.hidden = summary.dueTotal === 0;
+    els.murojaahDueBadge.textContent = String(summary.dueTotal);
+  }
+  if (els.mStatMemorized) {
+    const totalMem = summary.memorizedCount + (summary.memorizedPagesCount || 0);
+    els.mStatMemorized.textContent =
+      summary.memorizedPagesCount > 0
+        ? `${summary.memorizedCount} Surat · ${summary.memorizedPagesCount} Pojok`
+        : `${totalMem} Surat`;
+  }
+  if (els.mStatDue) {
+    els.mStatDue.textContent =
+      summary.dueTotal > 0 ? `${summary.dueTotal} Perlu Ulang` : 'Semua Aman ✓';
+  }
+  if (els.mStatToday) {
+    els.mStatToday.textContent = `${summary.todayCount}/${summary.targetDaily}`;
+  }
+  if (els.mDailyTargetSelect) {
+    els.mDailyTargetSelect.value = String(summary.targetDaily);
+  }
+  if (els.btnMurojaahNextDue) {
+    const nextDue = summary.dueList[0];
+    if (nextDue?.surah) {
+      els.btnMurojaahNextDue.hidden = false;
+      els.btnMurojaahNextDue.textContent = `🙈 Uji Jatuh Tempo: ${nextDue.surah.name_simple} →`;
+      els.btnMurojaahNextDue.onclick = () => {
+        state.mode = 'baca';
+        syncModeAndLevelUI();
+        openPageGame(nextDue.surah.page_start, {
+          surahId: nextDue.surah.id,
+          initialBlindMode: 1,
+        });
+      };
+    } else {
+      els.btnMurojaahNextDue.hidden = true;
+    }
+  }
+
+  renderMurojaahSurahList(summary);
+}
+
+async function renderMurojaahPojokList(summary) {
+  if (!els.murojaahSurahList) return;
+  const juzNum = Number(state.murojaahTrackerJuz) || 30;
+  const query = (els.mTrackerSearch?.value || '').trim().toLowerCase();
+  const data = await api(
+    `/api/juz/${juzNum}/pages?profileId=${state.activeProfileId}&mode=baca&level=1`
+  );
+  let pages = data.pages || [];
+  const total = data.pojok_total || pages.length;
+  if (query) {
+    pages = pages.filter((p) => {
+      const pn = String(p.pojok_number || p.level_index);
+      const hal = String(p.page_number);
+      const names = (p.surah_names || '').toLowerCase();
+      return (
+        `pojok ${pn}`.includes(query) ||
+        `hal ${hal}`.includes(query) ||
+        pn === query ||
+        hal === query ||
+        names.includes(query)
+      );
+    });
+  }
+
+  els.murojaahSurahList.replaceChildren();
+  if (pages.length === 0) {
+    const empty = document.createElement('div');
+    empty.className = 'pages-helper';
+    empty.textContent = 'Pojok tidak ditemukan untuk pencarian ini.';
+    els.murojaahSurahList.appendChild(empty);
+    return;
+  }
+
+  const pageItemsMap = summary.pageItemsMap || {};
+  const now = Date.now();
+  const fragment = document.createDocumentFragment();
+
+  for (const p of pages) {
+    const pn = p.pojok_number || p.level_index;
+    const entry = pageItemsMap[String(p.page_number)];
+    const status = getComputedItemStatus(entry, now);
+    const statusText = formatDaysUntilReview(entry, now);
+
+    const card = document.createElement('div');
+    card.className = `murojaah-surah-item${status ? ` status-${status}` : ''}`;
+
+    const top = document.createElement('div');
+    top.className = 'm-surah-top';
+
+    const title = document.createElement('strong');
+    title.className = 'm-surah-title';
+    title.textContent = `📐 Juz ${juzNum} · Pojok ${pn}/${total} (Hal ${p.page_number})`;
+    top.appendChild(title);
+
+    if (status) {
+      const chip = document.createElement('span');
+      chip.className = `m-status-chip ${status}`;
+      chip.textContent =
+        status === 'strong'
+          ? `🟢 ${statusText}`
+          : status === 'weak'
+            ? '🔴 Perlu Diulang'
+            : '🟡 Waktunya Ulang';
+      top.appendChild(chip);
+    }
+
+    const sub = document.createElement('div');
+    sub.className = 'm-surah-sub';
+    sub.textContent = `${p.surah_names || ''} · Ayat ${p.verse_range}`;
+
+    const actions = document.createElement('div');
+    actions.className = 'm-surah-actions';
+
+    const toggleBtn = document.createElement('button');
+    toggleBtn.type = 'button';
+    toggleBtn.className = `btn-m-toggle${entry?.memorized ? ' checked' : ''}`;
+    toggleBtn.textContent = entry?.memorized ? '✓ Sudah Hafal' : '+ Tandai Hafal';
+    toggleBtn.addEventListener('click', () => {
+      const added = togglePageMemorized(state.activeProfileId, p.page_number);
+      showToast(
+        added
+          ? `Juz ${juzNum} Pojok ${pn} (Hal ${p.page_number}) ditambahkan ke Hafalan Saya!`
+          : `Juz ${juzNum} Pojok ${pn} dihapus dari daftar hafalan.`
+      );
+      renderMurojaahDashboard();
+    });
+
+    const quizBtn = document.createElement('button');
+    quizBtn.type = 'button';
+    quizBtn.className = 'btn-m-toggle';
+    quizBtn.textContent = '🎲 Kuis Pojok';
+    quizBtn.addEventListener('click', () => {
+      unlockAudioSession();
+      openMurojaahQuizSession({
+        scope: `juz:${juzNum}`,
+        pojokRange: `single:${pn}`,
+        challengeMode: state.murojaahChallenge,
+        questionCount: state.murojaahCount,
+      });
+    });
+
+    const blindBtn = document.createElement('button');
+    blindBtn.type = 'button';
+    blindBtn.className = 'btn-m-blind';
+    blindBtn.textContent = '🙈 Uji Tutup Ayat';
+    blindBtn.addEventListener('click', () => {
+      state.mode = 'baca';
+      syncModeAndLevelUI();
+      openPageGame(p.page_number, { surahId: null, initialBlindMode: 1 });
+    });
+
+    actions.appendChild(toggleBtn);
+    actions.appendChild(quizBtn);
+    actions.appendChild(blindBtn);
+
+    card.appendChild(top);
+    card.appendChild(sub);
+    card.appendChild(actions);
+    fragment.appendChild(card);
+  }
+
+  els.murojaahSurahList.appendChild(fragment);
+}
+
+function renderMurojaahSurahList(precomputedSummary = null) {
+  if (!els.murojaahSurahList) return;
+  const summary = precomputedSummary || getMurojaahSummary(state.activeProfileId, state.surahs);
+  const query = (els.mTrackerSearch?.value || '').trim().toLowerCase();
+  const filter = state.murojaahFilter;
+  if (els.mTrackerJuzSelect) {
+    els.mTrackerJuzSelect.hidden = filter !== 'pojok';
+  }
+  if (filter === 'pojok') {
+    renderMurojaahPojokList(summary).catch(() => {});
+    return;
+  }
+  const itemsMap = summary.itemsMap || {};
+  const now = Date.now();
+
+  let list = state.surahs;
+  if (query) {
+    list = state.surahs.filter((s) => {
+      const alias = SURAH_ALIASES[s.id] || '';
+      return (
+        s.name_simple.toLowerCase().includes(query) ||
+        s.name_indonesian.toLowerCase().includes(query) ||
+        alias.includes(query) ||
+        String(s.id) === query
+      );
+    });
+  } else if (filter === 'memorized') {
+    list = state.surahs.filter((s) => Boolean(itemsMap[String(s.id)]?.memorized));
+  } else if (filter === 'due') {
+    list = state.surahs.filter((s) => {
+      const st = getComputedItemStatus(itemsMap[String(s.id)], now);
+      return st === 'due' || st === 'weak';
+    });
+  }
+
+  els.murojaahSurahList.replaceChildren();
+
+  if (list.length === 0) {
+    const empty = document.createElement('div');
+    empty.className = 'pages-helper';
+    empty.textContent =
+      filter === 'memorized'
+        ? 'Belum ada surat yang ditandai di Hafalan Saya. Klik "✓ Tandai Semua Juz 30 Hafal" atau pilih tab "📖 Semua 114 Surah" untuk memilih surat!'
+        : filter === 'due'
+          ? 'Alhamdulillah! Tidak ada hafalan yang jatuh tempo hari ini.'
+          : 'Surat tidak ditemukan untuk pencarian ini.';
+    els.murojaahSurahList.appendChild(empty);
+    return;
+  }
+
+  const fragment = document.createDocumentFragment();
+  for (const s of list) {
+    const entry = itemsMap[String(s.id)];
+    const status = getComputedItemStatus(entry, now);
+    const statusText = formatDaysUntilReview(entry, now);
+
+    const card = document.createElement('div');
+    card.className = `murojaah-surah-item${status ? ` status-${status}` : ''}`;
+
+    const top = document.createElement('div');
+    top.className = 'm-surah-top';
+
+    const title = document.createElement('strong');
+    title.className = 'm-surah-title';
+    title.textContent = `${s.id}. ${s.name_simple}`;
+
+    top.appendChild(title);
+    if (status) {
+      const chip = document.createElement('span');
+      chip.className = `m-status-chip ${status}`;
+      chip.textContent =
+        status === 'strong'
+          ? `🟢 ${statusText}`
+          : status === 'weak'
+            ? '🔴 Perlu Diulang'
+            : '🟡 Waktunya Ulang';
+      top.appendChild(chip);
+    }
+
+    const sub = document.createElement('div');
+    sub.className = 'm-surah-sub';
+    const pojokInfo = s.pojok_start
+      ? `Juz ${s.juz_start || '?'} Pojok ${s.pojok_start}${s.pojok_end && s.pojok_end !== s.pojok_start ? `–${s.pojok_end}` : ''}`
+      : `Hal ${s.page_start}`;
+    sub.textContent = `${s.name_indonesian} · ${s.verses_count} ayat · ${pojokInfo}`;
+
+    const actions = document.createElement('div');
+    actions.className = 'm-surah-actions';
+
+    const toggleBtn = document.createElement('button');
+    toggleBtn.type = 'button';
+    toggleBtn.className = `btn-m-toggle${entry?.memorized ? ' checked' : ''}`;
+    toggleBtn.textContent = entry?.memorized ? '✓ Sudah Hafal' : '+ Tandai Hafal';
+    toggleBtn.addEventListener('click', () => {
+      const added = toggleSurahMemorized(state.activeProfileId, s.id);
+      showToast(
+        added
+          ? `${s.name_simple} ditambahkan ke Hafalan Saya!`
+          : `${s.name_simple} dihapus dari daftar hafalan.`
+      );
+      renderMurojaahDashboard();
+    });
+
+    const blindBtn = document.createElement('button');
+    blindBtn.type = 'button';
+    blindBtn.className = 'btn-m-blind';
+    blindBtn.textContent = '🙈 Uji Tutup Ayat';
+    blindBtn.addEventListener('click', () => {
+      state.mode = 'baca';
+      syncModeAndLevelUI();
+      openPageGame(s.page_start, { surahId: s.id, initialBlindMode: 1 });
+    });
+
+    actions.appendChild(toggleBtn);
+    actions.appendChild(blindBtn);
+
+    card.appendChild(top);
+    card.appendChild(sub);
+    card.appendChild(actions);
+    fragment.appendChild(card);
+  }
+  els.murojaahSurahList.appendChild(fragment);
+}
+
+async function openMurojaahQuizSession({
+  scope = 'juz:30',
+  pojokRange = 'all',
+  challengeMode = 'text_audio',
+  questionCount = 5,
+} = {}) {
+  stopVerseAudio();
+  try {
+    await loadSurahs();
+    let verses = [];
+    let distractorPool = null;
+    let scopeLabel = 'Juz 30';
+
+    if (scope === 'hafalan') {
+      const summary = getMurojaahSummary(state.activeProfileId, state.surahs);
+      const targets = summary.dueList.length > 0 ? summary.dueList : summary.memorizedList;
+      if (targets.length === 0) {
+        showToast('Tandai dulu minimal 1 surat di Hafalan Saya, atau pilih Cakupan Juz!');
+        return;
+      }
+      const targetIds = new Set(targets.map((t) => t.surahId));
+      const juzSet = new Set(targets.map((t) => t.surah?.juz_start || 30));
+      const bundles = await Promise.all([...juzSet].map((j) => api(`/api/juz/${j}/verses`)));
+      const allVerses = bundles.flatMap((b) => b.verses || []);
+      distractorPool = allVerses;
+      verses = allVerses.filter((v) => targetIds.has(v.chapter_id));
+      scopeLabel = `Hafalan Saya (${targets.length} Surat)`;
+    } else {
+      const juzNum = Number(String(scope).replace('juz:', '')) || 30;
+      const data = await api(`/api/juz/${juzNum}/verses`);
+      const allJuzVerses = data.verses || [];
+      distractorPool = allJuzVerses;
+      verses = allJuzVerses;
+      scopeLabel = `Juz ${juzNum}`;
+      if (pojokRange && pojokRange.startsWith('single:')) {
+        const targetPojok = Number(pojokRange.replace('single:', ''));
+        const singleVerses = allJuzVerses.filter((v) => v.pojok_number === targetPojok);
+        if (singleVerses.length >= 2) {
+          verses = singleVerses;
+          scopeLabel = `Juz ${juzNum} · Pojok ${targetPojok}`;
+        }
+      } else if (pojokRange && pojokRange !== 'all') {
+        const [minP, maxP] = pojokRange.split('-').map(Number);
+        const ranged = allJuzVerses.filter((v) => v.pojok_number >= minP && v.pojok_number <= maxP);
+        if (ranged.length >= 2) {
+          verses = ranged;
+          scopeLabel = `Juz ${juzNum} · Pojok ${pojokRange}`;
+        }
+      }
+    }
+
+    if (verses.length < 2) {
+      showToast('Ayat untuk cakupan ini terlalu sedikit. Pilih cakupan Juz lain.');
+      return;
+    }
+
+    state.mode = 'murojaah';
+    state.activeSurahId = null;
+    state.lastMurojaahQuizCfg = { scope, pojokRange, challengeMode, questionCount };
+    setActiveBoard('murojaah');
+
+    els.btnPrevPage.disabled = true;
+    els.btnPrevPage.textContent = '🎲 Kuis';
+    els.btnNextPage.disabled = true;
+    els.btnNextPage.textContent = 'Muroja\'ah';
+    els.gameSurahTitle.textContent = `🔄 Muroja'ah · ${scopeLabel}`;
+    els.gameSurahArabic.textContent =
+      challengeMode === 'audio_only' ? 'اِسْتَمِعْ وَأَجِبْ' : 'مُرَاجَعَةُ الْقُرْآنِ';
+    els.trayPrompt.textContent =
+      challengeMode === 'audio_only'
+        ? 'Butuh bantuan? Intip ayat atau hapus 2 opsi'
+        : 'Butuh bantuan? Hapus 2 opsi yang salah';
+
+    startMurojaahQuiz({
+      verses,
+      distractorPool,
+      scopeLabel,
+      questionCount,
+      challengeMode,
+      boardEl: els.murojaahBoard,
+      progressTextEl: els.gameProgressText,
+      progressFillEl: els.gameProgressFill,
+      hintBtnEl: els.btnHint,
+      hintBadgeEl: els.hintBadge,
+      murottalBtnEl: els.btnPlayAudio,
+      onComplete: async ({ stars, mistakes, hintsUsed, passed, surahIds, totalQuestions }) => {
+        recordMurojaahResult(state.activeProfileId, {
+          surahIds,
+          passed,
+          autoEnroll: scope === 'hafalan',
+          lastMeta: { scopeLabel },
+        });
+        renderMurojaahDashboard();
+
+        const activeProfile = getActiveProfile();
+        els.winStars.textContent = '⭐'.repeat(stars) + '☆'.repeat(3 - stars);
+        els.winSummary.textContent = `Muroja'ah ${scopeLabel} selesai (${totalQuestions} soal, ${mistakes} salah, ${hintsUsed} bantuan). Jadwal hafalanmu sudah diperbarui!`;
+
+        els.winCertificate.hidden = false;
+        els.winCertificate.replaceChildren();
+        const certTitle = document.createElement('strong');
+        certTitle.textContent = `🔄 Hasil Muroja'ah · ${activeProfile.name}`;
+        const certBody = document.createElement('span');
+        certBody.textContent = passed
+          ? `MasyaAllah lancar di ${scopeLabel}! Jadwal ulang berikutnya telah dimajukan.`
+          : `Tetap semangat! Beberapa ayat di ${scopeLabel} ditandai 🔁 Perlu Diulang agar makin kuat.`;
+        els.winCertificate.appendChild(certTitle);
+        els.winCertificate.appendChild(certBody);
+        els.winUnlockedCards.hidden = true;
+        els.btnWinNext.hidden = true;
+        els.winDialog.showModal();
+        launchConfetti(els.winDialog);
+      },
+    });
+
+    updateUrlHash('#murojaah-quiz', { push: true });
+    showView('game', { stopAudio: false });
+  } catch (err) {
+    showToast(err.message || "Gagal memulai kuis Muroja'ah");
+  }
+}
+
 async function openPageGame(
   pageNumber,
-  { pushHistory = true, resumeVerseKey = null, surahId = null } = {}
+  { pushHistory = true, resumeVerseKey = null, surahId = null, initialBlindMode = 0 } = {}
 ) {
   stopVerseAudio();
   try {
@@ -907,6 +1426,7 @@ async function openPageGame(
         pageData,
         profileId: state.activeProfileId,
         initialResumeVerseKey: resumeVerseKey,
+        initialBlindMode,
         boardEl: els.bacaBoard,
         progressTextEl: els.gameProgressText,
         progressFillEl: els.gameProgressFill,
@@ -914,6 +1434,31 @@ async function openPageGame(
         onNavigatePage: (targetPage) =>
           openPageGame(targetPage, { surahId: state.activeSurahId }),
         onAudioBookmarkSaved: syncResumeAudioUI,
+        onMurojaahReview: ({ passed, surahIds }) => {
+          const isPojokView = !normalizedSurahId;
+          recordMurojaahResult(state.activeProfileId, {
+            surahIds: isPojokView
+              ? []
+              : surahIds?.length
+                ? surahIds
+                : [normalizedSurahId],
+            pageNumbers: isPojokView ? [pageNumber] : [],
+            passed,
+            autoEnroll: true,
+            lastMeta: {
+              surahName,
+              pageNumber,
+            },
+          });
+          renderMurojaahDashboard();
+          const label = isPojokView ? `${pojokInfo} (Hal ${pageNumber})` : surahName;
+          showToast(
+            passed
+              ? `🌟 MasyaAllah lancar! ${label} tercatat 🟢 Mutqin.`
+              : `🔁 ${label} ditandai Perlu Diulang di daftar Muroja'ah.`
+          );
+          if (passed) playSfx('win');
+        },
         onMarkRead: async () => {
           await api('/api/activity/bookmark', {
             method: 'POST',
@@ -1260,25 +1805,99 @@ for (const btn of els.levelBtns) {
   });
 }
 
-els.tabJuz.addEventListener('click', () => {
-  state.catalogTab = 'juz';
-  els.tabJuz.classList.add('active');
-  els.tabJuz.setAttribute('aria-selected', 'true');
-  els.tabSurah.classList.remove('active');
-  els.tabSurah.setAttribute('aria-selected', 'false');
-  els.juzTabPanel.hidden = false;
-  els.surahTabPanel.hidden = true;
+async function switchHomeCatalogTab(tabName) {
+  state.catalogTab = tabName;
+  if (els.tabJuz) {
+    els.tabJuz.classList.toggle('active', tabName === 'juz');
+    els.tabJuz.setAttribute('aria-selected', String(tabName === 'juz'));
+  }
+  if (els.tabSurah) {
+    els.tabSurah.classList.toggle('active', tabName === 'surah');
+    els.tabSurah.setAttribute('aria-selected', String(tabName === 'surah'));
+  }
+  if (els.tabMurojaah) {
+    els.tabMurojaah.classList.toggle('active', tabName === 'murojaah');
+    els.tabMurojaah.setAttribute('aria-selected', String(tabName === 'murojaah'));
+  }
+  if (els.juzTabPanel) els.juzTabPanel.hidden = tabName !== 'juz';
+  if (els.surahTabPanel) els.surahTabPanel.hidden = tabName !== 'surah';
+  if (els.murojaahTabPanel) els.murojaahTabPanel.hidden = tabName !== 'murojaah';
+
+  if (tabName === 'surah' || tabName === 'murojaah') {
+    await loadSurahs();
+  }
+  if (tabName === 'murojaah') {
+    renderMurojaahDashboard();
+  }
+}
+
+els.tabJuz.addEventListener('click', () => switchHomeCatalogTab('juz'));
+els.tabSurah.addEventListener('click', () => switchHomeCatalogTab('surah'));
+els.tabMurojaah?.addEventListener('click', () => switchHomeCatalogTab('murojaah'));
+
+els.mDailyTargetSelect?.addEventListener('change', (e) => {
+  const nextTarget = setMurojaahDailyTarget(state.activeProfileId, Number(e.target.value));
+  renderMurojaahDashboard();
+  showToast(`Target muroja'ah disetel ke ${nextTarget} sesi/hari`);
 });
 
-els.tabSurah.addEventListener('click', async () => {
-  state.catalogTab = 'surah';
-  els.tabSurah.classList.add('active');
-  els.tabSurah.setAttribute('aria-selected', 'true');
-  els.tabJuz.classList.remove('active');
-  els.tabJuz.setAttribute('aria-selected', 'false');
-  els.juzTabPanel.hidden = true;
-  els.surahTabPanel.hidden = false;
+els.mQuizScope?.addEventListener('change', () => {
+  populateQuizPojokOptions(els.mQuizScope.value);
+});
+
+els.mTrackerJuzSelect?.addEventListener('change', (e) => {
+  state.murojaahTrackerJuz = Number(e.target.value) || 30;
+  renderMurojaahSurahList();
+});
+
+els.mChallengeModeGroup?.addEventListener('click', (e) => {
+  const btn = e.target.closest('[data-challenge]');
+  if (!btn) return;
+  state.murojaahChallenge = btn.dataset.challenge === 'audio_only' ? 'audio_only' : 'text_audio';
+  for (const b of els.mChallengeModeGroup.querySelectorAll('.m-pill')) {
+    b.classList.toggle('active', b === btn);
+  }
+});
+
+els.mQuestionCountGroup?.addEventListener('click', (e) => {
+  const btn = e.target.closest('[data-count]');
+  if (!btn) return;
+  state.murojaahCount = Number(btn.dataset.count) || 5;
+  for (const b of els.mQuestionCountGroup.querySelectorAll('.m-pill')) {
+    b.classList.toggle('active', b === btn);
+  }
+});
+
+els.btnStartMurojaahQuiz?.addEventListener('click', () => {
+  unlockAudioSession();
+  openMurojaahQuizSession({
+    scope: els.mQuizScope?.value || 'juz:30',
+    pojokRange: els.mQuizPojokRange?.value || 'all',
+    challengeMode: state.murojaahChallenge,
+    questionCount: state.murojaahCount,
+  });
+});
+
+els.btnMarkJuz30Hafal?.addEventListener('click', async () => {
   await loadSurahs();
+  const juz30Ids = state.surahs.filter((s) => s.id >= 78).map((s) => s.id);
+  markSurahsMemorizedBulk(state.activeProfileId, juz30Ids, true);
+  renderMurojaahDashboard();
+  showToast('37 Surah Juz 30 ditandai ke Hafalan Saya!');
+});
+
+els.mTrackerFilterGroup?.addEventListener('click', (e) => {
+  const btn = e.target.closest('[data-filter]');
+  if (!btn) return;
+  state.murojaahFilter = btn.dataset.filter || 'memorized';
+  for (const b of els.mTrackerFilterGroup.querySelectorAll('.m-pill')) {
+    b.classList.toggle('active', b === btn);
+  }
+  renderMurojaahSurahList();
+});
+
+els.mTrackerSearch?.addEventListener('input', () => {
+  renderMurojaahSurahList();
 });
 
 els.surahSearchInput.addEventListener('input', (e) => {
@@ -1337,6 +1956,13 @@ els.btnBackJuz.addEventListener('click', async () => {
 
 els.btnBackPages.addEventListener('click', () => {
   stopVerseAudio();
+  if (state.mode === 'murojaah') {
+    state.mode = 'ayat';
+    syncModeAndLevelUI();
+    showView('home', { pushHistory: true });
+    switchHomeCatalogTab('murojaah');
+    return;
+  }
   openJuzPages(state.activeJuz);
 });
 
@@ -1447,12 +2073,23 @@ els.btnWinNext.addEventListener('click', () => {
 els.btnWinReplay.addEventListener('click', () => {
   stopVerseAudio();
   els.winDialog.close();
+  if (state.mode === 'murojaah' && state.lastMurojaahQuizCfg) {
+    openMurojaahQuizSession(state.lastMurojaahQuizCfg);
+    return;
+  }
   if (state.activePage) openPageGame(state.activePage, { surahId: state.activeSurahId });
 });
 
 els.btnWinList.addEventListener('click', () => {
   stopVerseAudio();
   els.winDialog.close();
+  if (state.mode === 'murojaah') {
+    state.mode = 'ayat';
+    syncModeAndLevelUI();
+    showView('home', { pushHistory: true });
+    switchHomeCatalogTab('murojaah');
+    return;
+  }
   openJuzPages(state.activeJuz);
 });
 
@@ -1546,6 +2183,13 @@ window.handleNativeBackPress = () => {
     }
   }
   if (els.viewGame && !els.viewGame.hidden) {
+    if (state.mode === 'murojaah') {
+      state.mode = 'ayat';
+      syncModeAndLevelUI();
+      showView('home', { pushHistory: false });
+      switchHomeCatalogTab('murojaah');
+      return 'handled';
+    }
     openJuzPages(state.activeJuz || 30, { pushHistory: false });
     return 'handled';
   }
@@ -1562,6 +2206,8 @@ document.addEventListener('pointerdown', unlockAudioSession, { once: true });
 // Boot
 async function init() {
   await loadProfiles();
+  await loadSurahs();
+  renderMurojaahDashboard();
   await loadJuzGrid();
   await restoreFromHash();
 }
