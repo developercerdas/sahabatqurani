@@ -23,6 +23,8 @@ export function renderBacaMushaf({
   progressFillEl,
   murottalBtnEl,
   onNavigatePage,
+  onHomeClick,
+  onBlindModeChange,
   onMarkRead,
   onTestMemory,
   onMurojaahReview,
@@ -175,6 +177,7 @@ export function renderBacaMushaf({
   blindToggleBtn.addEventListener('click', () => {
     blindMode = (blindMode + 1) % 3;
     syncBlindUI();
+    onBlindModeChange?.(blindMode);
   });
 
   actionBar.appendChild(autoPlayBtn);
@@ -311,8 +314,14 @@ export function renderBacaMushaf({
       : 'Awal Mushaf';
   prevBtn.disabled = !pageData.prev_page;
   prevBtn.addEventListener('click', () => {
-    if (pageData.prev_page) onNavigatePage(pageData.prev_page);
+    if (pageData.prev_page) onNavigatePage(pageData.prev_page, blindMode);
   });
+
+  const homeNavBtn = document.createElement('button');
+  homeNavBtn.type = 'button';
+  homeNavBtn.className = 'btn-home-pill';
+  homeNavBtn.textContent = '🏠 Home';
+  homeNavBtn.addEventListener('click', () => onHomeClick?.());
 
   const nextBtn = document.createElement('button');
   nextBtn.type = 'button';
@@ -324,10 +333,11 @@ export function renderBacaMushaf({
       : 'Akhir Mushaf';
   nextBtn.disabled = !pageData.next_page;
   nextBtn.addEventListener('click', () => {
-    if (pageData.next_page) onNavigatePage(pageData.next_page);
+    if (pageData.next_page) onNavigatePage(pageData.next_page, blindMode);
   });
 
   navRow.appendChild(prevBtn);
+  navRow.appendChild(homeNavBtn);
   navRow.appendChild(nextBtn);
 
   autoPlayBtn.addEventListener('click', () =>

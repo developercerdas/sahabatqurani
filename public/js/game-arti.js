@@ -54,6 +54,8 @@ export function startArtiGame({
   stopVerseAudio();
   boardEl.replaceChildren();
   trayEl.replaceChildren();
+  const sessionEpoch = (Number(boardEl.dataset.sessionEpoch) || 0) + 1;
+  boardEl.dataset.sessionEpoch = String(sessionEpoch);
 
   const verses = pageData.verses || [];
   let verseIdx = 0;
@@ -213,7 +215,7 @@ export function startArtiGame({
               promptEl.classList.remove('coach-active');
               promptEl.textContent = `✅ Bagus! Arti Ayat ${verse.verse_number} sudah dibetulkan...`;
               setTimeout(() => {
-                if (!boardEl.isConnected) return;
+                if (boardEl.dataset.sessionEpoch !== String(sessionEpoch)) return;
                 locked = false;
                 slot?.classList.remove('fix-confirmed');
                 cursor++;

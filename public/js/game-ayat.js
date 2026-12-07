@@ -35,6 +35,8 @@ export function startAyatGame({
   stopVerseAudio();
   boardEl.replaceChildren();
   trayEl.replaceChildren();
+  const sessionEpoch = (Number(boardEl.dataset.sessionEpoch) || 0) + 1;
+  boardEl.dataset.sessionEpoch = String(sessionEpoch);
 
   const sequence = [];
   const slotEls = new Map();
@@ -223,7 +225,7 @@ export function startAyatGame({
               isEndOfVerse ? 4200 : 2200
             );
             function advanceAfterFix() {
-              if (advanced || !boardEl.isConnected) return;
+              if (advanced || boardEl.dataset.sessionEpoch !== String(sessionEpoch)) return;
               advanced = true;
               clearTimeout(safetyTimer);
               locked = false;

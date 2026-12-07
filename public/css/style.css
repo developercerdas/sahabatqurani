@@ -2933,7 +2933,7 @@ body[data-mushaf-theme="blossom"] .sambung-prompt-card {
   .game-nav-cluster {
     inline-size: 100%;
     display: grid;
-    grid-template-columns: auto 1fr 1fr;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 6px;
   }
 
@@ -3605,6 +3605,95 @@ body[data-mushaf-theme="blossom"] .sambung-prompt-card {
   font-size: 0.76rem;
   font-weight: 800;
   color: var(--muted);
+}
+
+.subview-nav-btns {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.btn-home-pill {
+  background: var(--gold-soft);
+  border: 1.5px solid var(--gold);
+  border-radius: 999px;
+  padding: 8px 14px;
+  font-weight: 800;
+  color: #5C4105;
+  font-size: 0.86rem;
+  cursor: pointer;
+  white-space: nowrap;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  transition: transform 0.12s ease, background-color 0.15s ease;
+}
+
+.btn-home-pill:hover {
+  background: #F9E8B2;
+}
+
+.btn-home-pill:active {
+  transform: translateY(1px);
+}
+
+.donation-box {
+  background: #FFF9EB;
+  border: 1.5px solid #F3D17A;
+  border-radius: 16px;
+  padding: 14px 16px;
+  text-align: start;
+  margin-block-end: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.donation-box h2 {
+  margin: 0;
+  font-size: 0.96rem;
+  color: var(--emerald-dark);
+}
+
+.donation-box p {
+  margin: 0;
+  font-size: 0.84rem;
+  color: var(--muted);
+}
+
+.donation-channel-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  background: #FFFFFF;
+  border: 1px solid #E5DEC9;
+  border-radius: 12px;
+  padding: 9px 12px;
+}
+
+.donation-channel-info {
+  display: flex;
+  flex-direction: column;
+  font-size: 0.83rem;
+}
+
+.donation-channel-info strong {
+  color: var(--emerald-dark);
+}
+
+.btn-copy-rekening {
+  background: var(--emerald);
+  color: #FFFFFF;
+  border: none;
+  border-radius: 999px;
+  padding: 6px 12px;
+  font-size: 0.78rem;
+  font-weight: 800;
+  cursor: pointer;
 }
 
 @media (max-width: 640px) {

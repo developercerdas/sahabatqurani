@@ -433,14 +433,17 @@
             <strong>Bagikan Kebaikan Mushaf Cerdas</strong>
             <span>Dikembangkan oleh Developer Cerdas · CV. Istana Barcode Computer</span>
           </div>
-          <button type="button" id="btn-open-support-card" class="btn-primary-pill">🌿 Bagikan &amp; Info</button>
+          <button type="button" id="btn-open-support-card" class="btn-primary-pill">🤲 Bagikan &amp; Donasi</button>
         </aside>
       </section>
 
       <!-- VIEW 2: Daftar Halaman -->
       <section id="view-pages" class="view" hidden aria-labelledby="pages-view-title">
         <div class="subview-header">
-          <button type="button" id="btn-back-juz" class="btn-back">← Kembali</button>
+          <div class="subview-nav-btns">
+            <button type="button" id="btn-back-juz" class="btn-back">← Kembali</button>
+            <button type="button" id="btn-pages-home" class="btn-home-pill" title="Kembali cepat ke Beranda">🏠 Home</button>
+          </div>
           <div class="subview-title-wrap">
             <h1 id="pages-view-title">Juz 30</h1>
             <p id="pages-view-sub" class="muted-sub">Susun Ayat · Mudah</p>
@@ -459,6 +462,7 @@
         <div class="game-top-bar">
           <div class="game-nav-cluster">
             <button type="button" id="btn-back-pages" class="btn-back-compact" aria-label="Kembali ke daftar halaman">← Kembali</button>
+            <button type="button" id="btn-game-home" class="btn-home-pill" title="Kembali cepat ke Beranda" aria-label="Kembali cepat ke Beranda">🏠 Home</button>
             <button type="button" id="btn-prev-page" class="btn-back-compact" title="Halaman sebelumnya" aria-label="Halaman sebelumnya">‹ Hal</button>
             <button type="button" id="btn-next-page" class="btn-next-compact" title="Lanjut halaman berikutnya" aria-label="Lanjut halaman berikutnya">Lanjut →</button>
           </div>
@@ -599,6 +603,7 @@
         <button type="button" id="btn-win-next" class="btn-primary-pill">Halaman Berikutnya →</button>
         <button type="button" id="btn-win-replay" class="btn-secondary-pill">Ulangi Halaman</button>
         <button type="button" id="btn-win-list" class="btn-ghost-pill">Kembali ke Daftar</button>
+        <button type="button" id="btn-win-home" class="btn-home-pill">🏠 Ke Home</button>
       </div>
     </div>
   </dialog>
@@ -607,14 +612,15 @@
   <dialog id="support-dialog" closedby="any" aria-labelledby="support-dialog-title">
     <div class="dialog-card dialog-center">
       <div class="dialog-head">
-        <h1 id="support-dialog-title">🌿 Bagikan &amp; Info Mushaf Cerdas</h1>
+        <h1 id="support-dialog-title">🤲 Bagikan, Donasi &amp; Info</h1>
         <form method="dialog">
           <button type="submit" class="dialog-close" aria-label="Tutup dialog informasi">✕</button>
         </form>
       </div>
       <p class="dialog-desc">
-        Aplikasi ini gratis, ramah anak, dan bersih tanpa iklan agar belajar Al-Qur'an tetap fokus. Bantu sebarkan manfaatnya bersama Developer Cerdas · CV. Istana Barcode Computer:
+        Aplikasi ini gratis, ramah anak, dan bersih tanpa iklan agar belajar Al-Qur'an tetap fokus. Bantu sebarkan manfaatnya atau dukung pengembangan bersama Developer Cerdas · CV. Istana Barcode Computer:
       </p>
+      <div id="donation-box" class="donation-box"></div>
       <div class="win-actions">
         <button type="button" id="btn-share-app" class="btn-primary-pill">📲 Bagikan ke Keluarga &amp; TPQ</button>
         <a href="https://play.google.com/store/apps/details?id=com.developercerdas.mushafcerdas" target="_blank" rel="noopener noreferrer" class="btn-ghost-pill" style="text-decoration: none;">⭐ Beri Penilaian di Play Store</a>

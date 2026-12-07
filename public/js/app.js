@@ -84,8 +84,11 @@ const state = {
   murojaahCount: 5,
   murojaahFilter: 'memorized',
   murojaahTrackerJuz: 30,
+  activeBlindMode: 0,
   lastMurojaahQuizCfg: null,
 };
+
+const NAV_STATE_KEY = 'mushaf_cerdas_last_nav_v1';
 
 const els = {
   activeAvatar: document.getElementById('active-avatar'),
@@ -145,6 +148,7 @@ const els = {
   btnJumpJuz30: document.getElementById('btn-jump-juz30'),
 
   btnBackJuz: document.getElementById('btn-back-juz'),
+  btnPagesHome: document.getElementById('btn-pages-home'),
   pagesViewTitle: document.getElementById('pages-view-title'),
   pagesViewSub: document.getElementById('pages-view-sub'),
   tabJuzSurahs: document.getElementById('tab-juz-surahs'),
@@ -153,6 +157,7 @@ const els = {
   pagesGrid: document.getElementById('pages-grid'),
 
   btnBackPages: document.getElementById('btn-back-pages'),
+  btnGameHome: document.getElementById('btn-game-home'),
   btnPrevPage: document.getElementById('btn-prev-page'),
   btnNextPage: document.getElementById('btn-next-page'),
   gameSurahTitle: document.getElementById('game-surah-title'),
@@ -199,10 +204,12 @@ const els = {
   btnWinNext: document.getElementById('btn-win-next'),
   btnWinReplay: document.getElementById('btn-win-replay'),
   btnWinList: document.getElementById('btn-win-list'),
+  btnWinHome: document.getElementById('btn-win-home'),
 
   btnSupport: document.getElementById('btn-support'),
   btnOpenSupportCard: document.getElementById('btn-open-support-card'),
   supportDialog: document.getElementById('support-dialog'),
+  donationBox: document.getElementById('donation-box'),
   btnShareApp: document.getElementById('btn-share-app'),
 
   qariDialog: document.getElementById('qari-dialog'),
@@ -245,6 +252,64 @@ function syncModeAndLevelUI() {
   for (const b of els.levelBtns) b.classList.toggle('active', Number(b.dataset.level) === state.level);
 }
 
+function getSavedNavState() {
+  try {
+    const raw = localStorage.getItem(NAV_STATE_KEY);
+    return raw ? JSON.parse(raw) : null;
+  } catch {
+    return null;
+  }
+}
+
+function persistNavState(overrideHash = null) {
+  try {
+    const payload = {
+      hash: overrideHash || window.location.hash || `#home/${state.catalogTab || 'juz'}`,
+      mode: state.mode,
+      level: state.level,
+      catalogTab: state.catalogTab,
+      juzSubTab: state.juzSubTab,
+      murojaahFilter: state.murojaahFilter,
+      murojaahTrackerJuz: state.murojaahTrackerJuz,
+      murojaahChallenge: state.murojaahChallenge,
+      murojaahCount: state.murojaahCount,
+      murojaahScope: els.mQuizScope?.value || 'juz:30',
+      murojaahPojokRange: els.mQuizPojokRange?.value || 'all',
+      updatedAt: Date.now(),
+    };
+    localStorage.setItem(NAV_STATE_KEY, JSON.stringify(payload));
+  } catch {
+    // ignore storage errors
+  }
+}
+
+function closeTopOpenDialog() {
+  const openDialogs = [...document.querySelectorAll('dialog[open]')];
+  if (openDialogs.length === 0) return false;
+  stopVerseAudio();
+  const topDialog = openDialogs[openDialogs.length - 1];
+  topDialog.close();
+  return true;
+}
+
+function openModalSafe(dialogEl) {
+  if (!dialogEl) return;
+  if (!dialogEl.open) {
+    if (!window.Capacitor?.isNativePlatform?.()) {
+      try {
+        window.history.pushState(
+          { ...(window.history.state || {}), __modalId: dialogEl.id },
+          '',
+          window.location.href
+        );
+      } catch {
+        // ignore history restrictions
+      }
+    }
+    dialogEl.showModal();
+  }
+}
+
 function updateUrlHash(hash, { push = false } = {}) {
   const target = hash.startsWith('#') ? hash : `#${hash}`;
   if (window.location.hash !== target) {
@@ -254,6 +319,7 @@ function updateUrlHash(hash, { push = false } = {}) {
       window.history.replaceState(null, '', target);
     }
   }
+  persistNavState(target);
 }
 
 function showView(viewName, { pushHistory = false, stopAudio = true } = {}) {
@@ -262,10 +328,24 @@ function showView(viewName, { pushHistory = false, stopAudio = true } = {}) {
   els.viewPages.hidden = viewName !== 'pages';
   els.viewGame.hidden = viewName !== 'game';
   if (viewName === 'home') {
-    updateUrlHash('#home', { push: pushHistory });
+    updateUrlHash(`#home/${state.catalogTab || 'juz'}`, { push: pushHistory });
     syncResumeAudioUI();
   }
   window.scrollTo({ top: 0, behavior: 'instant' });
+}
+
+function goHome({ tab = null, pushHistory = true } = {}) {
+  stopVerseAudio();
+  closeTopOpenDialog();
+  if (state.mode === 'murojaah') {
+    state.mode = 'ayat';
+    syncModeAndLevelUI();
+  }
+  const targetTab = tab || 'juz';
+  showView('home', { pushHistory });
+  switchHomeCatalogTab(targetTab, { pushHistory: false });
+  loadProfiles().catch(() => {});
+  loadJuzGrid().catch(() => {});
 }
 
 function getActiveProfile() {
@@ -775,7 +855,10 @@ async function openJuzPages(juzNumber, { pushHistory = true, subTab = null } = {
 
   renderJuzSubView();
 
-  updateUrlHash(`#juz/${juzNumber}/${state.mode}/${state.level}`, { push: pushHistory });
+  updateUrlHash(
+    `#juz/${juzNumber}/${state.mode}/${state.level}/${state.juzSubTab || 'surah'}`,
+    { push: pushHistory }
+  );
   showView('pages');
 }
 
@@ -1155,12 +1238,15 @@ function renderMurojaahSurahList(precomputedSummary = null) {
   els.murojaahSurahList.appendChild(fragment);
 }
 
-async function openMurojaahQuizSession({
-  scope = 'juz:30',
-  pojokRange = 'all',
-  challengeMode = 'text_audio',
-  questionCount = 5,
-} = {}) {
+async function openMurojaahQuizSession(
+  {
+    scope = 'juz:30',
+    pojokRange = 'all',
+    challengeMode = 'text_audio',
+    questionCount = 5,
+  } = {},
+  { pushHistory = true } = {}
+) {
   stopVerseAudio();
   try {
     await loadSurahs();
@@ -1265,12 +1351,15 @@ async function openMurojaahQuizSession({
         els.winCertificate.appendChild(certBody);
         els.winUnlockedCards.hidden = true;
         els.btnWinNext.hidden = true;
-        els.winDialog.showModal();
+        openModalSafe(els.winDialog);
         launchConfetti(els.winDialog);
       },
     });
 
-    updateUrlHash('#murojaah-quiz', { push: true });
+    const quizHash = `#murojaah-quiz/${encodeURIComponent(scope)}/${encodeURIComponent(
+      pojokRange || 'all'
+    )}/${challengeMode}/${questionCount}`;
+    updateUrlHash(quizHash, { push: pushHistory });
     showView('game', { stopAudio: false });
   } catch (err) {
     showToast(err.message || "Gagal memulai kuis Muroja'ah");
@@ -1374,11 +1463,21 @@ async function openPageGame(
       }
 
       els.btnWinNext.hidden = !state.nextPage;
-      els.winDialog.showModal();
+      openModalSafe(els.winDialog);
       launchConfetti(els.winDialog);
     };
 
     setActiveBoard(state.mode);
+
+    state.activeBlindMode = [1, 2].includes(Number(initialBlindMode)) ? Number(initialBlindMode) : 0;
+
+    const buildGameHash = () => {
+      const blindSuffix =
+        state.mode === 'baca' && state.activeBlindMode > 0 ? `/blind:${state.activeBlindMode}` : '';
+      return normalizedSurahId
+        ? `#surah/${normalizedSurahId}/${state.mode}/${state.level}/${pageNumber}${blindSuffix}`
+        : `#game/${state.mode}/${state.level}/${pageNumber}${blindSuffix}`;
+    };
 
     if (state.mode === 'ayat') {
       startAyatGame({
@@ -1431,8 +1530,16 @@ async function openPageGame(
         progressTextEl: els.gameProgressText,
         progressFillEl: els.gameProgressFill,
         murottalBtnEl: els.btnPlayAudio,
-        onNavigatePage: (targetPage) =>
-          openPageGame(targetPage, { surahId: state.activeSurahId }),
+        onNavigatePage: (targetPage, currentBlindMode = 0) =>
+          openPageGame(targetPage, {
+            surahId: state.activeSurahId,
+            initialBlindMode: currentBlindMode,
+          }),
+        onHomeClick: () => goHome(),
+        onBlindModeChange: (nextBlind) => {
+          state.activeBlindMode = nextBlind;
+          updateUrlHash(buildGameHash(), { push: false });
+        },
         onAudioBookmarkSaved: syncResumeAudioUI,
         onMurojaahReview: ({ passed, surahIds }) => {
           const isPojokView = !normalizedSurahId;
@@ -1481,10 +1588,7 @@ async function openPageGame(
       });
     }
 
-    const hashRoute = normalizedSurahId
-      ? `#surah/${normalizedSurahId}/${state.mode}/${state.level}/${pageNumber}`
-      : `#game/${state.mode}/${state.level}/${pageNumber}`;
-    updateUrlHash(hashRoute, { push: pushHistory });
+    updateUrlHash(buildGameHash(), { push: pushHistory });
     showView('game', { stopAudio: false });
   } catch (err) {
     showToast(err.message || 'Gagal memuat halaman');
@@ -1640,7 +1744,7 @@ async function openRewardsDialog() {
     els.rewardsGrid.appendChild(item);
   }
 
-  els.rewardsDialog.showModal();
+  openModalSafe(els.rewardsDialog);
 }
 
 let activeQariCategory = 'semua';
@@ -1769,7 +1873,7 @@ function openQariDialog() {
   stopVerseAudio();
   if (els.qariSearchInput) els.qariSearchInput.value = '';
   renderQariDialog();
-  els.qariDialog.showModal();
+  openModalSafe(els.qariDialog);
 }
 
 // Sinkronkan tampilan tombol PLAY & STOP di layar belajar
@@ -1791,6 +1895,7 @@ for (const card of els.modeCards) {
     const nextMode = card.dataset.mode;
     state.mode = MODE_LABELS[nextMode] ? nextMode : 'ayat';
     for (const c of els.modeCards) c.classList.toggle('active', c === card);
+    persistNavState();
     await loadJuzGrid();
     showToast(`Mode ${MODE_LABELS[state.mode]} dipilih! Pilih Al-Fatihah atau Juz 30 di bawah 👇`);
     els.juzSection?.scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -1801,11 +1906,12 @@ for (const btn of els.levelBtns) {
   btn.addEventListener('click', async () => {
     state.level = Number(btn.dataset.level) === 2 ? 2 : 1;
     for (const b of els.levelBtns) b.classList.toggle('active', b === btn);
+    persistNavState();
     await loadJuzGrid();
   });
 }
 
-async function switchHomeCatalogTab(tabName) {
+async function switchHomeCatalogTab(tabName, { pushHistory = true } = {}) {
   state.catalogTab = tabName;
   if (els.tabJuz) {
     els.tabJuz.classList.toggle('active', tabName === 'juz');
@@ -1829,6 +1935,11 @@ async function switchHomeCatalogTab(tabName) {
   if (tabName === 'murojaah') {
     renderMurojaahDashboard();
   }
+  if (!els.viewHome.hidden) {
+    updateUrlHash(`#home/${tabName}`, { push: pushHistory });
+  } else {
+    persistNavState();
+  }
 }
 
 els.tabJuz.addEventListener('click', () => switchHomeCatalogTab('juz'));
@@ -1841,12 +1952,18 @@ els.mDailyTargetSelect?.addEventListener('change', (e) => {
   showToast(`Target muroja'ah disetel ke ${nextTarget} sesi/hari`);
 });
 
-els.mQuizScope?.addEventListener('change', () => {
-  populateQuizPojokOptions(els.mQuizScope.value);
+els.mQuizScope?.addEventListener('change', async () => {
+  await populateQuizPojokOptions(els.mQuizScope.value);
+  persistNavState();
+});
+
+els.mQuizPojokRange?.addEventListener('change', () => {
+  persistNavState();
 });
 
 els.mTrackerJuzSelect?.addEventListener('change', (e) => {
   state.murojaahTrackerJuz = Number(e.target.value) || 30;
+  persistNavState();
   renderMurojaahSurahList();
 });
 
@@ -1857,6 +1974,7 @@ els.mChallengeModeGroup?.addEventListener('click', (e) => {
   for (const b of els.mChallengeModeGroup.querySelectorAll('.m-pill')) {
     b.classList.toggle('active', b === btn);
   }
+  persistNavState();
 });
 
 els.mQuestionCountGroup?.addEventListener('click', (e) => {
@@ -1866,6 +1984,7 @@ els.mQuestionCountGroup?.addEventListener('click', (e) => {
   for (const b of els.mQuestionCountGroup.querySelectorAll('.m-pill')) {
     b.classList.toggle('active', b === btn);
   }
+  persistNavState();
 });
 
 els.btnStartMurojaahQuiz?.addEventListener('click', () => {
@@ -1893,6 +2012,7 @@ els.mTrackerFilterGroup?.addEventListener('click', (e) => {
   for (const b of els.mTrackerFilterGroup.querySelectorAll('.m-pill')) {
     b.classList.toggle('active', b === btn);
   }
+  persistNavState();
   renderMurojaahSurahList();
 });
 
@@ -1931,10 +2051,16 @@ els.btnJumpJuz30.addEventListener('click', () => openJuzPages(30));
 els.tabJuzSurahs?.addEventListener('click', () => {
   state.juzSubTab = 'surah';
   renderJuzSubView();
+  if (!els.viewPages.hidden) {
+    updateUrlHash(`#juz/${state.activeJuz}/${state.mode}/${state.level}/surah`, { push: false });
+  }
 });
 els.tabJuzPojok?.addEventListener('click', () => {
   state.juzSubTab = 'pojok';
   renderJuzSubView();
+  if (!els.viewPages.hidden) {
+    updateUrlHash(`#juz/${state.activeJuz}/${state.mode}/${state.level}/pojok`, { push: false });
+  }
 });
 els.btnQariHome?.addEventListener('click', openQariDialog);
 els.btnQariPicker?.addEventListener('click', openQariDialog);
@@ -1943,9 +2069,12 @@ els.qariDialog?.addEventListener('close', () => stopVerseAudio());
 
 els.brandLockup?.addEventListener('click', (e) => {
   e.preventDefault();
-  stopVerseAudio();
-  showView('home', { pushHistory: true });
+  goHome({ tab: 'juz' });
 });
+
+els.btnPagesHome?.addEventListener('click', () => goHome({ tab: 'juz' }));
+els.btnGameHome?.addEventListener('click', () => goHome({ tab: 'juz' }));
+els.btnWinHome?.addEventListener('click', () => goHome({ tab: 'juz' }));
 
 els.btnBackJuz.addEventListener('click', async () => {
   stopVerseAudio();
@@ -1985,7 +2114,7 @@ els.soundBtn.addEventListener('click', () => {
 
 els.btnProfilePill.addEventListener('click', () => {
   renderProfilesDialog();
-  els.profileDialog.showModal();
+  openModalSafe(els.profileDialog);
 });
 
 let selectedAvatar = '🌙';
@@ -2030,7 +2159,71 @@ els.createProfileForm.addEventListener('submit', async (e) => {
 
 els.btnRewards.addEventListener('click', openRewardsDialog);
 
-const openSupportModal = () => els.supportDialog.showModal();
+// Konfigurasi saluran donasi / sedekah resmi Developer Cerdas (isi channels/link sesuai data resmi pengembang)
+const DONATION_CONFIG = {
+  channels: [],
+  donationUrl: '',
+  whatsappNumber: '',
+};
+
+function renderDonationBox() {
+  if (!els.donationBox) return;
+  els.donationBox.replaceChildren();
+
+  const heading = document.createElement('h2');
+  heading.textContent = '🤲 Donasi & Sedekah Pengembangan';
+  els.donationBox.appendChild(heading);
+
+  const sub = document.createElement('p');
+  sub.textContent =
+    'Infaq/sedekah membantu pemeliharaan server audio murottal & pengembangan Mushaf Cerdas 30 Juz agar tetap gratis tanpa iklan.';
+  els.donationBox.appendChild(sub);
+
+  if (DONATION_CONFIG.channels.length === 0 && !DONATION_CONFIG.donationUrl) {
+    const note = document.createElement('p');
+    note.className = 'donation-pending-note';
+    note.textContent =
+      '📌 Nomor rekening / QRIS resmi sedang diperbarui pengembang (CV. Istana Barcode Computer).';
+    els.donationBox.appendChild(note);
+    return;
+  }
+
+  for (const ch of DONATION_CONFIG.channels) {
+    const row = document.createElement('div');
+    row.className = 'donation-channel-row';
+
+    const info = document.createElement('div');
+    info.className = 'donation-channel-info';
+    const bank = document.createElement('strong');
+    bank.textContent = `${ch.label}: ${ch.number}`;
+    const holder = document.createElement('span');
+    holder.textContent = `a.n. ${ch.holder}`;
+    info.appendChild(bank);
+    info.appendChild(holder);
+
+    const copyBtn = document.createElement('button');
+    copyBtn.type = 'button';
+    copyBtn.className = 'btn-copy-rekening';
+    copyBtn.textContent = '📋 Salin';
+    copyBtn.addEventListener('click', async () => {
+      try {
+        await navigator.clipboard.writeText(ch.number);
+        showToast(`Nomor ${ch.label} disalin!`);
+      } catch {
+        showToast(`${ch.label}: ${ch.number}`);
+      }
+    });
+
+    row.appendChild(info);
+    row.appendChild(copyBtn);
+    els.donationBox.appendChild(row);
+  }
+}
+
+const openSupportModal = () => {
+  renderDonationBox();
+  openModalSafe(els.supportDialog);
+};
 els.btnSupport.addEventListener('click', openSupportModal);
 els.btnOpenSupportCard.addEventListener('click', openSupportModal);
 
@@ -2093,16 +2286,40 @@ els.btnWinList.addEventListener('click', () => {
   openJuzPages(state.activeJuz);
 });
 
-async function restoreFromHash({ pushHistory = false } = {}) {
+async function restoreFromHash({ pushHistory = false, fallbackHash = null } = {}) {
   stopVerseAudio();
-  const raw = window.location.hash.replace(/^#/, '');
+  const rawHash = window.location.hash.replace(/^#/, '');
+  const raw = rawHash || String(fallbackHash || '').replace(/^#/, '');
   const parts = raw.split('/').filter(Boolean);
+
+  if (parts[0] === 'home') {
+    const tab = ['juz', 'surah', 'murojaah'].includes(parts[1]) ? parts[1] : 'juz';
+    showView('home', { pushHistory: false });
+    await switchHomeCatalogTab(tab, { pushHistory: false });
+    return true;
+  }
+
+  if (parts[0] === 'murojaah-quiz') {
+    const scope = parts[1] ? decodeURIComponent(parts[1]) : 'juz:30';
+    const pojokRange = parts[2] ? decodeURIComponent(parts[2]) : 'all';
+    const challengeMode = parts[3] === 'audio_only' ? 'audio_only' : 'text_audio';
+    const questionCount = [5, 8, 10].includes(Number(parts[4])) ? Number(parts[4]) : 5;
+    state.murojaahChallenge = challengeMode;
+    state.murojaahCount = questionCount;
+    await openMurojaahQuizSession(
+      { scope, pojokRange, challengeMode, questionCount },
+      { pushHistory }
+    );
+    return true;
+  }
 
   if (parts[0] === 'surah' && parts.length >= 5) {
     const surahId = Number(parts[1]);
     const mode = MODE_LABELS[parts[2]] ? parts[2] : 'ayat';
     const level = Number(parts[3]) === 2 ? 2 : 1;
     const page = Number(parts[4]);
+    const blindPart = parts.find((x) => x.startsWith('blind:'));
+    const blindMode = blindPart ? Number(blindPart.split(':')[1]) : 0;
     if (
       Number.isInteger(surahId) &&
       surahId >= 1 &&
@@ -2114,7 +2331,7 @@ async function restoreFromHash({ pushHistory = false } = {}) {
       state.mode = mode;
       state.level = level;
       syncModeAndLevelUI();
-      await openPageGame(page, { pushHistory, surahId });
+      await openPageGame(page, { pushHistory, surahId, initialBlindMode: blindMode });
       return true;
     }
   }
@@ -2123,11 +2340,13 @@ async function restoreFromHash({ pushHistory = false } = {}) {
     const mode = MODE_LABELS[parts[1]] ? parts[1] : 'ayat';
     const level = Number(parts[2]) === 2 ? 2 : 1;
     const page = Number(parts[3]);
+    const blindPart = parts.find((x) => x.startsWith('blind:'));
+    const blindMode = blindPart ? Number(blindPart.split(':')[1]) : 0;
     if (Number.isInteger(page) && page >= 1 && page <= 604) {
       state.mode = mode;
       state.level = level;
       syncModeAndLevelUI();
-      await openPageGame(page, { pushHistory });
+      await openPageGame(page, { pushHistory, initialBlindMode: blindMode });
       return true;
     }
   }
@@ -2136,11 +2355,12 @@ async function restoreFromHash({ pushHistory = false } = {}) {
     const juz = Number(parts[1]);
     const mode = MODE_LABELS[parts[2]] ? parts[2] : state.mode;
     const level = Number(parts[3]) === 2 ? 2 : 1;
+    const subTab = parts[4] === 'pojok' || parts[4] === 'surah' ? parts[4] : state.juzSubTab;
     if (Number.isInteger(juz) && juz >= 1 && juz <= 30) {
       state.mode = mode;
       state.level = level;
       syncModeAndLevelUI();
-      await openJuzPages(juz, { pushHistory });
+      await openJuzPages(juz, { pushHistory, subTab });
       return true;
     }
   }
@@ -2150,6 +2370,10 @@ async function restoreFromHash({ pushHistory = false } = {}) {
 
 const syncFromHashNavigation = () => {
   stopVerseAudio();
+  // Di browser HP/Chrome, tombol Kembali saat modal terbuka harus menutup modal terlebih dahulu
+  if (closeTopOpenDialog()) {
+    return;
+  }
   restoreFromHash({ pushHistory: false }).then((handled) => {
     if (!handled) {
       showView('home');
@@ -2160,6 +2384,11 @@ const syncFromHashNavigation = () => {
 
 window.addEventListener('hashchange', syncFromHashNavigation);
 window.addEventListener('popstate', syncFromHashNavigation);
+document.addEventListener('keydown', (e) => {
+  if ((e.key === 'Escape' || e.key === 'GoBack' || e.key === 'BrowserBack') && closeTopOpenDialog()) {
+    e.preventDefault();
+  }
+});
 window.addEventListener('pagehide', () => stopVerseAudio());
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) stopVerseAudio();
@@ -2169,25 +2398,15 @@ document.addEventListener('visibilitychange', () => {
 window.__mushafStopAudio = () => stopVerseAudio();
 window.handleNativeBackPress = () => {
   stopVerseAudio();
-  const openDialogs = [
-    els.qariDialog,
-    els.profileDialog,
-    els.rewardsDialog,
-    els.supportDialog,
-    els.winDialog,
-  ];
-  for (const d of openDialogs) {
-    if (d && d.open) {
-      d.close();
-      return 'handled';
-    }
+  if (closeTopOpenDialog()) {
+    return 'handled';
   }
   if (els.viewGame && !els.viewGame.hidden) {
     if (state.mode === 'murojaah') {
       state.mode = 'ayat';
       syncModeAndLevelUI();
       showView('home', { pushHistory: false });
-      switchHomeCatalogTab('murojaah');
+      switchHomeCatalogTab('murojaah', { pushHistory: false });
       return 'handled';
     }
     openJuzPages(state.activeJuz || 30, { pushHistory: false });
@@ -2195,6 +2414,10 @@ window.handleNativeBackPress = () => {
   }
   if (els.viewPages && !els.viewPages.hidden) {
     showView('home', { pushHistory: false });
+    return 'handled';
+  }
+  if (els.viewHome && !els.viewHome.hidden && state.catalogTab !== 'juz') {
+    switchHomeCatalogTab('juz', { pushHistory: false });
     return 'handled';
   }
   return 'exit';
@@ -2205,11 +2428,67 @@ document.addEventListener('pointerdown', unlockAudioSession, { once: true });
 
 // Boot
 async function init() {
+  const savedNav = getSavedNavState();
+  if (savedNav) {
+    if (MODE_LABELS[savedNav.mode] && savedNav.mode !== 'murojaah') {
+      state.mode = savedNav.mode;
+    }
+    if (Number(savedNav.level) === 2) state.level = 2;
+    if (['juz', 'surah', 'murojaah'].includes(savedNav.catalogTab)) {
+      state.catalogTab = savedNav.catalogTab;
+    }
+    if (savedNav.juzSubTab === 'pojok' || savedNav.juzSubTab === 'surah') {
+      state.juzSubTab = savedNav.juzSubTab;
+    }
+    if (['memorized', 'due', 'all', 'pojok'].includes(savedNav.murojaahFilter)) {
+      state.murojaahFilter = savedNav.murojaahFilter;
+    }
+    if (savedNav.murojaahTrackerJuz) {
+      state.murojaahTrackerJuz = Number(savedNav.murojaahTrackerJuz) || 30;
+    }
+    if (savedNav.murojaahChallenge === 'audio_only') {
+      state.murojaahChallenge = 'audio_only';
+    }
+    if ([5, 8, 10].includes(Number(savedNav.murojaahCount))) {
+      state.murojaahCount = Number(savedNav.murojaahCount);
+    }
+    syncModeAndLevelUI();
+  }
+
   await loadProfiles();
   await loadSurahs();
+
+  // Sinkronkan filter UI Muroja'ah yang tersimpan
+  if (savedNav) {
+    for (const b of els.mChallengeModeGroup?.querySelectorAll('.m-pill') || []) {
+      b.classList.toggle('active', b.dataset.challenge === state.murojaahChallenge);
+    }
+    for (const b of els.mQuestionCountGroup?.querySelectorAll('.m-pill') || []) {
+      b.classList.toggle('active', Number(b.dataset.count) === state.murojaahCount);
+    }
+    for (const b of els.mTrackerFilterGroup?.querySelectorAll('.m-pill') || []) {
+      b.classList.toggle('active', b.dataset.filter === state.murojaahFilter);
+    }
+  }
+
   renderMurojaahDashboard();
+  if (savedNav?.murojaahScope && els.mQuizScope) {
+    if ([...els.mQuizScope.options].some((o) => o.value === savedNav.murojaahScope)) {
+      els.mQuizScope.value = savedNav.murojaahScope;
+    }
+  }
+  await populateQuizPojokOptions(els.mQuizScope?.value || 'juz:30');
+  if (savedNav?.murojaahPojokRange && els.mQuizPojokRange) {
+    if ([...els.mQuizPojokRange.options].some((o) => o.value === savedNav.murojaahPojokRange)) {
+      els.mQuizPojokRange.value = savedNav.murojaahPojokRange;
+    }
+  }
+
   await loadJuzGrid();
-  await restoreFromHash();
+  const restored = await restoreFromHash({ fallbackHash: savedNav?.hash });
+  if (!restored && state.catalogTab !== 'juz') {
+    await switchHomeCatalogTab(state.catalogTab, { pushHistory: false });
+  }
 }
 
 init().catch((err) => {

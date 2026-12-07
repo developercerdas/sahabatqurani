@@ -79,9 +79,11 @@ public class MainActivity extends BridgeActivity {
                         if (value != null && value.contains("handled")) {
                             return;
                         }
-                        setEnabled(false);
-                        getOnBackPressedDispatcher().onBackPressed();
-                        setEnabled(true);
+                        runOnUiThread(() -> {
+                            if (!isFinishing() && !isDestroyed()) {
+                                finish();
+                            }
+                        });
                     }
                 );
             }

@@ -18,6 +18,7 @@ export function saveLastPlayedAudio(profileId = 1, info) {
       verseKey: String(info.verseKey),
       surahName: String(info.surahName || ''),
       verseNumber: Number(info.verseNumber || 1),
+      surahId: info.surahId ? Number(info.surahId) : null,
       mode: String(info.mode || 'baca'),
       qariName: getSelectedQari().shortName,
       updatedAt: Date.now(),
