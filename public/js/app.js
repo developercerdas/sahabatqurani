@@ -209,8 +209,6 @@ const els = {
   btnSupport: document.getElementById('btn-support'),
   btnOpenSupportCard: document.getElementById('btn-open-support-card'),
   supportDialog: document.getElementById('support-dialog'),
-  qrisZoomDialog: document.getElementById('qris-zoom-dialog'),
-  donationBox: document.getElementById('donation-box'),
   btnShareApp: document.getElementById('btn-share-app'),
 
   qariDialog: document.getElementById('qari-dialog'),
@@ -2160,139 +2158,7 @@ els.createProfileForm.addEventListener('submit', async (e) => {
 
 els.btnRewards.addEventListener('click', openRewardsDialog);
 
-// Konfigurasi saluran dukungan pengembangan resmi Developer Cerdas
-const DONATION_CONFIG = {
-  qris: {
-    imageSrc: 'assets/qris-dukungan.jpg',
-    label: 'QRIS ShopeePay · Semua Bank & E-Wallet',
-    holder: '',
-    phoneHint: '',
-    note: 'Bisa di-scan dari ShopeePay, GoPay, DANA, OVO, LinkAja, BSI, BCA, BRI, Mandiri, BNI, & seluruh aplikasi QRIS.',
-  },
-  channels: [],
-  donationUrl: '',
-  whatsappNumber: '',
-};
-
-function renderDonationBox() {
-  if (!els.donationBox) return;
-  els.donationBox.replaceChildren();
-
-  const heading = document.createElement('h2');
-  heading.textContent = '🤍 Dukungan Pengembangan';
-  els.donationBox.appendChild(heading);
-
-  const sub = document.createElement('p');
-  sub.textContent =
-    'Dukungan sukarela membantu pemeliharaan server audio murottal & pengembangan Mushaf Cerdas 30 Juz agar tetap gratis tanpa iklan.';
-  els.donationBox.appendChild(sub);
-
-  const hasQris = Boolean(DONATION_CONFIG.qris?.imageSrc);
-  const hasChannels = DONATION_CONFIG.channels.length > 0;
-  if (!hasQris && !hasChannels && !DONATION_CONFIG.donationUrl) {
-    const note = document.createElement('p');
-    note.className = 'donation-pending-note';
-    note.textContent =
-      '📌 Saluran resmi sedang diperbarui pengembang (CV. Istana Barcode Computer).';
-    els.donationBox.appendChild(note);
-    return;
-  }
-
-  if (hasQris) {
-    const qris = DONATION_CONFIG.qris;
-    const card = document.createElement('div');
-    card.className = 'donation-qris-card';
-
-    const title = document.createElement('strong');
-    title.className = 'donation-qris-title';
-    title.textContent = qris.label;
-    card.appendChild(title);
-
-    if (qris.holder) {
-      const holder = document.createElement('span');
-      holder.className = 'donation-qris-holder';
-      holder.textContent = `a.n. ${qris.holder}${qris.phoneHint ? ` · ${qris.phoneHint}` : ''}`;
-      card.appendChild(holder);
-    }
-
-    const imgBtn = document.createElement('button');
-    imgBtn.type = 'button';
-    imgBtn.className = 'donation-qris-img-btn';
-    imgBtn.title = 'Klik untuk memperbesar QRIS';
-    const img = document.createElement('img');
-    img.src = qris.imageSrc;
-    img.alt = 'QRIS Dukungan Pengembangan Mushaf Cerdas';
-    img.className = 'donation-qris-img';
-    img.loading = 'lazy';
-    imgBtn.appendChild(img);
-    imgBtn.addEventListener('click', () => openModalSafe(els.qrisZoomDialog));
-    card.appendChild(imgBtn);
-
-    if (qris.note) {
-      const note = document.createElement('p');
-      note.className = 'donation-qris-note';
-      note.textContent = qris.note;
-      card.appendChild(note);
-    }
-
-    const actions = document.createElement('div');
-    actions.className = 'donation-qris-actions';
-
-    const zoomBtn = document.createElement('button');
-    zoomBtn.type = 'button';
-    zoomBtn.className = 'btn-copy-rekening';
-    zoomBtn.textContent = '🔍 Perbesar QR';
-    zoomBtn.addEventListener('click', () => openModalSafe(els.qrisZoomDialog));
-
-    const saveLink = document.createElement('a');
-    saveLink.href = qris.imageSrc;
-    saveLink.download = 'QRIS-Mushaf-Cerdas.jpg';
-    saveLink.className = 'btn-ghost-pill btn-qris-save';
-    saveLink.textContent = '💾 Simpan QRIS';
-
-    actions.appendChild(zoomBtn);
-    actions.appendChild(saveLink);
-    card.appendChild(actions);
-
-    els.donationBox.appendChild(card);
-  }
-
-  for (const ch of DONATION_CONFIG.channels) {
-    const row = document.createElement('div');
-    row.className = 'donation-channel-row';
-
-    const info = document.createElement('div');
-    info.className = 'donation-channel-info';
-    const bank = document.createElement('strong');
-    bank.textContent = `${ch.label}: ${ch.number}`;
-    const holder = document.createElement('span');
-    holder.textContent = `a.n. ${ch.holder}`;
-    info.appendChild(bank);
-    info.appendChild(holder);
-
-    const copyBtn = document.createElement('button');
-    copyBtn.type = 'button';
-    copyBtn.className = 'btn-copy-rekening';
-    copyBtn.textContent = '📋 Salin';
-    copyBtn.addEventListener('click', async () => {
-      try {
-        await navigator.clipboard.writeText(ch.number);
-        showToast(`Nomor ${ch.label} disalin!`);
-      } catch {
-        showToast(`${ch.label}: ${ch.number}`);
-      }
-    });
-
-    row.appendChild(info);
-    row.appendChild(copyBtn);
-    els.donationBox.appendChild(row);
-  }
-}
-
-const openSupportModal = () => {
-  renderDonationBox();
-  openModalSafe(els.supportDialog);
-};
+const openSupportModal = () => openModalSafe(els.supportDialog);
 els.btnSupport.addEventListener('click', openSupportModal);
 els.btnOpenSupportCard.addEventListener('click', openSupportModal);
 
