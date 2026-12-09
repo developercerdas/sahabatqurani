@@ -484,7 +484,7 @@ async function applyBackgroundScene(sceneId) {
     // keep visual background applied even offline
   }
   renderBgScenePickers();
-  showToast(`${scene.icon} Background "${scene.label}" dipasang!`);
+  showToast(`${scene.icon} Tema "${scene.label}" diterapkan!`);
 }
 
 function renderBgScenePickers() {

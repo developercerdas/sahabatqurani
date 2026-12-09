@@ -2237,28 +2237,28 @@ body[data-mushaf-theme="blossom"] .sambung-prompt-card {
    Tampilan Ceria Ramah Anak, Tombol Putar/Stop Jelas & Qori
    ======================================================== */
 .hero-kids-card {
-  background: linear-gradient(135deg, #E6F8EE 0%, #FFF7DB 58%, #EBF5FF 100%);
-  border: 2px solid #CDE5D3;
+  background: var(--hero-bg, linear-gradient(135deg, #E6F8EE 0%, #FFF7DB 58%, #EBF5FF 100%));
+  border: 2px solid var(--hero-border, #CDE5D3);
   border-radius: 22px;
   padding: 16px 18px;
   box-shadow: 0 6px 20px rgba(14, 77, 55, 0.09);
 }
 
 .btn-resume {
-  background: linear-gradient(180deg, #169B66 0%, #0E6E47 100%);
+  background: linear-gradient(180deg, var(--emerald-mid) 0%, var(--emerald) 100%);
   color: #FFFFFF;
   border: 0;
   border-radius: 999px;
   padding: 10px 18px;
   font-weight: 800;
   font-size: 0.9rem;
-  box-shadow: 0 4px 0 #08482E, 0 8px 16px rgba(14, 77, 55, 0.18);
+  box-shadow: 0 4px 0 var(--emerald-dark), 0 8px 16px rgba(14, 77, 55, 0.18);
   transition: transform 0.1s ease, box-shadow 0.1s ease;
 }
 
 .btn-resume:active {
   transform: translateY(2px);
-  box-shadow: 0 2px 0 #08482E;
+  box-shadow: 0 2px 0 var(--emerald-dark);
 }
 
 .btn-quick-juz-hero {
@@ -2339,7 +2339,7 @@ body[data-mushaf-theme="blossom"] .sambung-prompt-card {
 }
 
 .mode-card.active {
-  background: linear-gradient(135deg, #E2F8EC 0%, #F5FFF9 100%);
+  background: linear-gradient(135deg, var(--emerald-soft) 0%, #FFFFFF 100%);
   border-color: var(--emerald);
   box-shadow: 0 5px 0 var(--emerald), 0 10px 20px rgba(14, 77, 55, 0.14);
 }
@@ -2382,8 +2382,8 @@ body[data-mushaf-theme="blossom"] .sambung-prompt-card {
 }
 
 .game-guide-banner {
-  background: linear-gradient(135deg, #EEF9F2 0%, #FFFBEB 100%);
-  border: 1.5px solid #CBE7D6;
+  background: linear-gradient(135deg, var(--emerald-soft) 0%, var(--gold-soft) 100%);
+  border: 1.5px solid var(--border);
   color: var(--emerald-dark);
   padding: 9px 14px;
   border-radius: 14px;
@@ -2404,14 +2404,14 @@ body[data-mushaf-theme="blossom"] .sambung-prompt-card {
   align-items: center;
   justify-content: center;
   gap: 5px;
-  background: linear-gradient(180deg, #169B66 0%, #0E6E47 100%);
+  background: linear-gradient(180deg, var(--emerald-mid) 0%, var(--emerald) 100%);
   color: #FFFFFF;
   border: 0;
   border-radius: 999px;
   padding: 7px 14px;
   font-weight: 800;
   font-size: 0.84rem;
-  box-shadow: 0 3px 0 #08482E;
+  box-shadow: 0 3px 0 var(--emerald-dark);
   transition: transform 0.1s ease, filter 0.15s ease;
 }
 
@@ -2421,7 +2421,7 @@ body[data-mushaf-theme="blossom"] .sambung-prompt-card {
 
 .btn-audio-play:active {
   transform: translateY(2px);
-  box-shadow: 0 1px 0 #08482E;
+  box-shadow: 0 1px 0 var(--emerald-dark);
 }
 
 .btn-audio-play.playing {
@@ -3739,9 +3739,106 @@ body[data-mushaf-theme="blossom"] .sambung-prompt-card {
   transform: translateY(1px);
 }
 
-/* Kid-Friendly Scenic Backgrounds (Sungai, Gunung, Pantai, Taman, Malam) */
+/* Full Kid-Friendly App Themes (Sungai, Gunung, Pantai, Taman, Malam, Astronot)
+   Mengubah palet seluruh aplikasi & latar secara serasi, sambil menjaga kertas ayat Al-Qur'an tetap jernih & fokus. */
 body[data-bg-scene]:not([data-bg-scene="default"]) {
   background: transparent;
+}
+
+body[data-bg-scene="sungai"] {
+  --emerald: #0E6B8A;
+  --emerald-mid: #198BAE;
+  --emerald-dark: #07465C;
+  --emerald-soft: #E0F5FA;
+  --gold: #E09B26;
+  --gold-bright: #F4C44E;
+  --gold-soft: #FEF6E2;
+  --surface: rgba(248, 253, 255, 0.94);
+  --surface-soft: #EBF9FD;
+  --border: #BAE3EE;
+  --ink: #102B36;
+  --hero-bg: linear-gradient(135deg, rgba(224, 247, 252, 0.94) 0%, rgba(254, 248, 224, 0.94) 58%, rgba(226, 248, 236, 0.94) 100%);
+  --hero-border: #A8DDE9;
+}
+
+body[data-bg-scene="gunung"] {
+  --emerald: #1B5E42;
+  --emerald-mid: #287D59;
+  --emerald-dark: #0E3D29;
+  --emerald-soft: #E1F5EB;
+  --gold: #D98E26;
+  --gold-bright: #F0BA52;
+  --gold-soft: #FFF5DD;
+  --surface: rgba(247, 253, 249, 0.94);
+  --surface-soft: #ECF9F1;
+  --border: #B9DEC7;
+  --ink: #132B1F;
+  --hero-bg: linear-gradient(135deg, rgba(225, 245, 235, 0.94) 0%, rgba(255, 246, 222, 0.94) 58%, rgba(229, 243, 255, 0.94) 100%);
+  --hero-border: #B4DCC2;
+}
+
+body[data-bg-scene="pantai"] {
+  --emerald: #0C6E9E;
+  --emerald-mid: #1C91C7;
+  --emerald-dark: #06496B;
+  --emerald-soft: #E1F5FE;
+  --gold: #EC8822;
+  --gold-bright: #FBBD4A;
+  --gold-soft: #FFF3DE;
+  --surface: rgba(255, 252, 244, 0.94);
+  --surface-soft: #F2FAFF;
+  --border: #BBE2F4;
+  --ink: #122C3D;
+  --hero-bg: linear-gradient(135deg, rgba(225, 245, 254, 0.94) 0%, rgba(255, 243, 214, 0.94) 60%, rgba(240, 252, 255, 0.94) 100%);
+  --hero-border: #B0DCF0;
+}
+
+body[data-bg-scene="taman"] {
+  --emerald: #2A7B46;
+  --emerald-mid: #3E9F60;
+  --emerald-dark: #18512C;
+  --emerald-soft: #E7F9ED;
+  --gold: #D9538B;
+  --gold-bright: #F27FB0;
+  --gold-soft: #FCEAF2;
+  --surface: rgba(254, 251, 253, 0.94);
+  --surface-soft: #F2FCF5;
+  --border: #C4E7CD;
+  --ink: #1C2E21;
+  --hero-bg: linear-gradient(135deg, rgba(233, 249, 238, 0.94) 0%, rgba(252, 234, 242, 0.94) 58%, rgba(245, 252, 228, 0.94) 100%);
+  --hero-border: #BEE4C8;
+}
+
+body[data-bg-scene="malam"] {
+  --emerald: #1E3A6D;
+  --emerald-mid: #2C5194;
+  --emerald-dark: #0F2144;
+  --emerald-soft: #E6EEFA;
+  --gold: #E0A334;
+  --gold-bright: #F4C358;
+  --gold-soft: #FEF6DD;
+  --surface: rgba(246, 249, 255, 0.94);
+  --surface-soft: #EDF2FC;
+  --border: #C0D0EB;
+  --ink: #152238;
+  --hero-bg: linear-gradient(135deg, rgba(230, 238, 250, 0.94) 0%, rgba(254, 246, 221, 0.94) 60%, rgba(235, 243, 255, 0.94) 100%);
+  --hero-border: #B7C9E6;
+}
+
+body[data-bg-scene="astronot"] {
+  --emerald: #2E347E;
+  --emerald-mid: #464EA8;
+  --emerald-dark: #191D52;
+  --emerald-soft: #ECEEFF;
+  --gold: #F59E0B;
+  --gold-bright: #FBBF24;
+  --gold-soft: #FEF3C7;
+  --surface: rgba(247, 248, 255, 0.94);
+  --surface-soft: #EFF1FF;
+  --border: #C5CAEE;
+  --ink: #181A38;
+  --hero-bg: linear-gradient(135deg, rgba(236, 238, 255, 0.94) 0%, rgba(254, 243, 199, 0.94) 58%, rgba(224, 242, 254, 0.94) 100%);
+  --hero-border: #BCC2EC;
 }
 
 body[data-bg-scene]:not([data-bg-scene="default"])::before {
@@ -3779,33 +3876,69 @@ body[data-bg-scene="astronot"]::before {
   background-image: url('../assets/bg-astronot.svg');
 }
 
-body[data-bg-scene]:not([data-bg-scene="default"]) .hero-kids-card,
 body[data-bg-scene]:not([data-bg-scene="default"]) .mode-panel,
 body[data-bg-scene]:not([data-bg-scene="default"]) .juz-panel,
 body[data-bg-scene]:not([data-bg-scene="default"]) .subview-header,
 body[data-bg-scene]:not([data-bg-scene="default"]) .game-top-bar,
-body[data-bg-scene]:not([data-bg-scene="default"]) .game-guide-banner,
 body[data-bg-scene]:not([data-bg-scene="default"]) .word-tray-dock,
 body[data-bg-scene]:not([data-bg-scene="default"]) .baca-controls-card,
 body[data-bg-scene]:not([data-bg-scene="default"]) .support-strip,
 body[data-bg-scene]:not([data-bg-scene="default"]) .murojaah-panel {
-  background-color: rgba(255, 255, 255, 0.90);
+  background-color: var(--surface);
+  border-color: var(--border);
   backdrop-filter: blur(8px);
 }
 
+body[data-bg-scene]:not([data-bg-scene="default"]) .hero-kids-card {
+  backdrop-filter: blur(8px);
+}
+
+body[data-bg-scene]:not([data-bg-scene="default"]) .mode-card:not(.active) {
+  background: linear-gradient(135deg, var(--surface-soft) 0%, #FFFFFF 100%);
+  border-color: var(--border);
+}
+
+body[data-bg-scene]:not([data-bg-scene="default"]) .juz-card,
+body[data-bg-scene]:not([data-bg-scene="default"]) .page-card,
+body[data-bg-scene]:not([data-bg-scene="default"]) .murojaah-surah-item,
+body[data-bg-scene]:not([data-bg-scene="default"]) .murojaah-quiz-builder {
+  background: #FFFFFF;
+  border-color: var(--border);
+}
+
+body[data-bg-scene]:not([data-bg-scene="default"]) .dialog-card {
+  background: var(--surface);
+  border: 2px solid var(--border);
+}
+
+/* Kertas Mushaf Al-Qur'an selalu jernih, tenang, buram solid agar bacaan ayat tidak terganggu */
+body[data-bg-scene]:not([data-bg-scene="default"]) .mushaf-paper,
+body[data-bg-scene]:not([data-bg-scene="default"]) .baca-page-box,
+body[data-bg-scene]:not([data-bg-scene="default"]) .arti-verse-card,
+body[data-bg-scene]:not([data-bg-scene="default"]) .sambung-prompt-card {
+  color: #1E2421;
+  backdrop-filter: none;
+}
+
+body[data-bg-scene]:not([data-bg-scene="default"]):not([data-mushaf-theme="mint"]):not([data-mushaf-theme="sky"]):not([data-mushaf-theme="blossom"]) .mushaf-paper,
+body[data-bg-scene]:not([data-bg-scene="default"]):not([data-mushaf-theme="mint"]):not([data-mushaf-theme="sky"]):not([data-mushaf-theme="blossom"]) .baca-page-box,
+body[data-bg-scene]:not([data-bg-scene="default"]):not([data-mushaf-theme="mint"]):not([data-mushaf-theme="sky"]):not([data-mushaf-theme="blossom"]) .arti-verse-card,
+body[data-bg-scene]:not([data-bg-scene="default"]):not([data-mushaf-theme="mint"]):not([data-mushaf-theme="sky"]):not([data-mushaf-theme="blossom"]) .sambung-prompt-card {
+  background-color: #FCF9F0;
+}
+
 body[data-bg-scene]:not([data-bg-scene="default"]) .pages-helper {
-  background: rgba(255, 255, 255, 0.92);
-  border-radius: 12px;
-  padding: 8px 12px;
+  background: var(--surface);
+  border-color: var(--border);
   color: var(--ink);
 }
 
 body[data-bg-scene]:not([data-bg-scene="default"]) .app-footer {
-  background: rgba(255, 255, 255, 0.88);
+  background: var(--surface);
   backdrop-filter: blur(6px);
   color: var(--emerald-dark);
   font-weight: 700;
-  border-block-start: 1px solid rgba(255, 255, 255, 0.7);
+  border-block-start: 1px solid var(--border);
 }
 
 .bg-scene-grid {
