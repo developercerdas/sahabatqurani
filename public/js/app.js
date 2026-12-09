@@ -40,6 +40,7 @@ const BG_SCENES = [
   { id: 'pantai', icon: '🏖️', label: 'Pantai Ceria', desc: 'Ombak biru tenang, pasir hangat & kelapa', previewImg: 'assets/bg-pantai.svg', swatch: '#68C8FF' },
   { id: 'taman', icon: '🌷', label: 'Taman Bunga', desc: 'Padang rumput hijau & bunga warna-warni', previewImg: 'assets/bg-taman.svg', swatch: '#9BE2FF' },
   { id: 'malam', icon: '🌙', label: 'Malam Berbintang', desc: 'Langit malam tenang dengan bulan sabit', previewImg: 'assets/bg-malam.svg', swatch: '#173866' },
+  { id: 'astronot', icon: '🧑‍🚀', label: 'Astronot & Angkasa', desc: 'Astronot lucu, planet cincin & roket luar angkasa', previewImg: 'assets/bg-astronot.svg', swatch: '#142959' },
 ];
 const BG_STORAGE_KEY = 'mushaf_cerdas_bg_scene_v1';
 
@@ -52,8 +53,12 @@ const MUSHAF_THEMES = [
 
 const SPECIAL_AVATARS = [
   { avatar: '🌙', minStars: 0 },
+  { avatar: '🧑‍🚀', minStars: 0 },
+  { avatar: '🚀', minStars: 0 },
   { avatar: '⭐', minStars: 0 },
   { avatar: '🕌', minStars: 0 },
+  { avatar: '🦁', minStars: 0 },
+  { avatar: '🐼', minStars: 0 },
   { avatar: '🐪', minStars: 3 },
   { avatar: '🦉', minStars: 6 },
   { avatar: '🏮', minStars: 10 },

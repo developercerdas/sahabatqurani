@@ -1,0 +1,87 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1440 900" preserveAspectRatio="xMidYMid slice">
+  <defs>
+    <linearGradient id="spaceBg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#091534"/>
+      <stop offset="55%" stop-color="#142959"/>
+      <stop offset="100%" stop-color="#223F7D"/>
+    </linearGradient>
+    <radialGradient id="nebula1" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#6D5CE7" stop-opacity="0.32"/>
+      <stop offset="100%" stop-color="#6D5CE7" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="nebula2" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#38BDF8" stop-opacity="0.25"/>
+      <stop offset="100%" stop-color="#38BDF8" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="1440" height="900" fill="url(#spaceBg)"/>
+  <circle cx="300" cy="240" r="280" fill="url(#nebula1)"/>
+  <circle cx="1140" cy="640" r="320" fill="url(#nebula2)"/>
+  <!-- Twinkling Stars -->
+  <g fill="#FFF7D6">
+    <circle cx="110" cy="120" r="3.5"/><circle cx="240" cy="95" r="2.5"/><circle cx="380" cy="175" r="4"/>
+    <circle cx="520" cy="110" r="3"/><circle cx="690" cy="145" r="2.5"/><circle cx="850" cy="95" r="4"/>
+    <circle cx="990" cy="185" r="3"/><circle cx="1320" cy="120" r="4"/><circle cx="1360" cy="310" r="3"/>
+    <circle cx="95" cy="480" r="3.5"/><circle cx="215" cy="690" r="4"/><circle cx="450" cy="790" r="3"/>
+    <circle cx="920" cy="775" r="4"/><circle cx="1270" cy="790" r="3.5"/><circle cx="1370" cy="640" r="3"/>
+  </g>
+  <!-- Sparkle stars -->
+  <g fill="#FDE68A">
+    <path d="M740 210 L745 224 L759 229 L745 234 L740 248 L735 234 L721 229 L735 224 Z"/>
+    <path d="M1070 420 L1074 431 L1085 435 L1074 439 L1070 450 L1066 439 L1055 435 L1066 431 Z"/>
+  </g>
+  <!-- Ringed Saturn-like Planet -->
+  <g transform="translate(215,245)">
+    <circle cx="0" cy="0" r="64" fill="#FBBF24"/>
+    <path d="M-58 14 Q0 32 58 14" stroke="#F59E0B" stroke-width="10" fill="none" opacity="0.6"/>
+    <ellipse cx="0" cy="8" rx="108" ry="24" transform="rotate(-16)" fill="none" stroke="#FDE68A" stroke-width="11" opacity="0.88"/>
+  </g>
+  <!-- Friendly Blue Earth in Bottom Left -->
+  <g transform="translate(185,785)">
+    <circle cx="0" cy="0" r="110" fill="#2596F2"/>
+    <path d="M-55 -40 Q-15 -70 25 -35 T55 20 Q20 60 -35 35 Z" fill="#4ADE80" opacity="0.9"/>
+    <path d="M35 -75 Q75 -65 80 -30 Q50 -20 35 -75 Z" fill="#4ADE80" opacity="0.85"/>
+    <circle cx="0" cy="0" r="118" fill="none" stroke="#93C5FD" stroke-width="5" opacity="0.35"/>
+  </g>
+  <!-- Cute Moon Surface Curve bottom right -->
+  <path d="M980 900 Q1210 740 1440 830 L1440 900 Z" fill="#CBD5E1"/>
+  <ellipse cx="1220" cy="845" rx="34" ry="12" fill="#94A3B8"/>
+  <ellipse cx="1325" cy="865" rx="22" ry="9" fill="#94A3B8"/>
+  <!-- Cute Floating Astronaut -->
+  <g transform="translate(1165,320) rotate(-8)">
+    <!-- Backpack -->
+    <rect x="-46" y="16" width="92" height="78" rx="18" fill="#CBD5E1" stroke="#64748B" stroke-width="3"/>
+    <!-- Body suit -->
+    <rect x="-34" y="24" width="68" height="72" rx="24" fill="#FFFFFF" stroke="#94A3B8" stroke-width="3"/>
+    <rect x="-18" y="42" width="36" height="20" rx="6" fill="#38BDF8"/>
+    <circle cx="-8" cy="52" r="4" fill="#FDE047"/>
+    <circle cx="6" cy="52" r="4" fill="#FB7185"/>
+    <!-- Arms -->
+    <path d="M-34 38 Q-68 24 -70 54" stroke="#FFFFFF" stroke-width="20" stroke-linecap="round" fill="none"/>
+    <path d="M34 38 Q68 12 64 -10" stroke="#FFFFFF" stroke-width="20" stroke-linecap="round" fill="none"/>
+    <circle cx="-70" cy="56" r="11" fill="#F97316"/>
+    <circle cx="64" cy="-12" r="11" fill="#F97316"/>
+    <!-- Legs -->
+    <path d="M-16 94 L-24 134" stroke="#FFFFFF" stroke-width="22" stroke-linecap="round"/>
+    <path d="M16 94 L28 130" stroke="#FFFFFF" stroke-width="22" stroke-linecap="round"/>
+    <ellipse cx="-26" cy="140" rx="15" ry="9" fill="#F97316"/>
+    <ellipse cx="30" cy="136" rx="15" ry="9" fill="#F97316"/>
+    <!-- Helmet -->
+    <circle cx="0" cy="-12" r="44" fill="#FFFFFF" stroke="#94A3B8" stroke-width="3"/>
+    <rect x="-30" y="-34" width="60" height="42" rx="20" fill="#1E293B"/>
+    <path d="M-20 -26 Q-8 -30 4 -24" stroke="#7DD3FC" stroke-width="4" stroke-linecap="round" fill="none"/>
+    <!-- Cute happy eyes inside visor -->
+    <circle cx="-11" cy="-12" r="3.5" fill="#FDE68A"/>
+    <circle cx="11" cy="-12" r="3.5" fill="#FDE68A"/>
+    <path d="M-7 -3 Q0 3 7 -3" stroke="#FDE68A" stroke-width="2.5" stroke-linecap="round" fill="none"/>
+  </g>
+  <!-- Cute Rocket -->
+  <g transform="translate(1285,175) rotate(28)">
+    <path d="M0 -34 Q22 -8 18 32 L-18 32 Q-22 -8 0 -34 Z" fill="#F8FAFC"/>
+    <path d="M0 -34 Q14 -16 14 -6 L-14 -6 Q-14 -16 0 -34 Z" fill="#EF4444"/>
+    <circle cx="0" cy="8" r="9" fill="#38BDF8" stroke="#0284C7" stroke-width="2.5"/>
+    <path d="M-18 18 L-30 38 L-14 32 Z" fill="#EF4444"/>
+    <path d="M18 18 L30 38 L14 32 Z" fill="#EF4444"/>
+    <path d="M-9 34 Q0 58 9 34 Z" fill="#FBBF24"/>
+  </g>
+</svg>

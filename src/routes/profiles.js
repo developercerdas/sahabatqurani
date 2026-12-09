@@ -238,7 +238,7 @@ export function createProfilesRouter(appDb, quranDb) {
   router.patch('/profiles/:id/preferences', (req, res) => {
     const id = Number(req.params.id);
     const validThemes = new Set(['classic', 'mint', 'sky', 'blossom']);
-    const validScenes = new Set(['default', 'sungai', 'gunung', 'pantai', 'taman', 'malam']);
+    const validScenes = new Set(['default', 'sungai', 'gunung', 'pantai', 'taman', 'malam', 'astronot']);
     const profile = appDb.prepare('SELECT * FROM profiles WHERE id = ?').get(id);
     if (!profile) return res.status(404).json({ error: 'Profil tidak ditemukan' });
 

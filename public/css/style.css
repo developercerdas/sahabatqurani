@@ -3775,6 +3775,10 @@ body[data-bg-scene="malam"]::before {
   background-image: url('../assets/bg-malam.svg');
 }
 
+body[data-bg-scene="astronot"]::before {
+  background-image: url('../assets/bg-astronot.svg');
+}
+
 body[data-bg-scene]:not([data-bg-scene="default"]) .hero-kids-card,
 body[data-bg-scene]:not([data-bg-scene="default"]) .mode-panel,
 body[data-bg-scene]:not([data-bg-scene="default"]) .juz-panel,
