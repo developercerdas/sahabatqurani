@@ -125,6 +125,42 @@ export function startAyatGame({
   let bonusPoints = 0;
   let hintHighlighted = false;
   let locked = false;
+  let scorePopTimer = null;
+
+  const spawnWordScoreFloat = (slotEl, gainResult) => {
+    if (!boardEl || !slotEl || !gainResult || !gainResult.gained) return;
+    const boardRect = boardEl.getBoundingClientRect();
+    const slotRect = slotEl.getBoundingClientRect();
+    if (!boardRect.width || !slotRect.width) return;
+
+    const pop = document.createElement('span');
+    pop.className = `mushaf-score-float${
+      gainResult.milestoneBonus > 0
+        ? ' is-bonus'
+        : gainResult.multiplier >= 2
+          ? ' is-combo'
+          : ''
+    }`;
+    pop.setAttribute('aria-hidden', 'true');
+    if (gainResult.milestoneBonus > 0) {
+      pop.textContent = `🎁 +${gainResult.gained} (${gainResult.streak}×)`;
+    } else if (gainResult.multiplier >= 2) {
+      pop.textContent = `+${gainResult.gained} 🔥${gainResult.multiplier}×`;
+    } else {
+      pop.textContent = `+${gainResult.gained}`;
+    }
+
+    const centerX = slotRect.left - boardRect.left + slotRect.width / 2;
+    const clampedX = Math.max(42, Math.min(boardRect.width - 42, centerX));
+    const topY = Math.max(14, slotRect.top - boardRect.top + 2);
+    pop.style.left = `${clampedX}px`;
+    pop.style.top = `${topY}px`;
+    boardEl.appendChild(pop);
+
+    setTimeout(() => {
+      if (pop.isConnected) pop.remove();
+    }, 980);
+  };
 
   const awardCorrectWord = ({ wasFixingWrong }) => {
     if (wasFixingWrong) {
@@ -164,29 +200,21 @@ export function startAyatGame({
       }
     }
     if (scorePopEl) {
-      if (!gainResult) {
-        scorePopEl.hidden = true;
-      } else if (gainResult.gained === 0) {
+      if (scorePopTimer) {
+        clearTimeout(scorePopTimer);
+        scorePopTimer = null;
+      }
+      if (gainResult && gainResult.gained === 0) {
         scorePopEl.hidden = false;
         scorePopEl.className = 'tray-score-pop tray-score-reset';
         scorePopEl.textContent = 'Kombo reset';
+        scorePopTimer = setTimeout(() => {
+          if (boardEl.dataset.sessionEpoch === String(sessionEpoch)) {
+            scorePopEl.hidden = true;
+          }
+        }, 950);
       } else {
-        scorePopEl.hidden = false;
-        scorePopEl.className = `tray-score-pop${
-          gainResult.milestoneBonus > 0
-            ? ' tray-score-bonus'
-            : gainResult.multiplier >= 2
-              ? ' tray-score-combo'
-              : ''
-        }`;
-        void scorePopEl.offsetWidth;
-        if (gainResult.milestoneBonus > 0) {
-          scorePopEl.textContent = `🎁 BONUS ${gainResult.streak}×! +${gainResult.gained}`;
-        } else if (gainResult.multiplier >= 2) {
-          scorePopEl.textContent = `🔥 ${gainResult.multiplier}× +${gainResult.gained}`;
-        } else {
-          scorePopEl.textContent = `+${gainResult.gained} poin`;
-        }
+        scorePopEl.hidden = true;
       }
     }
   };
@@ -279,6 +307,7 @@ export function startAyatGame({
             hintHighlighted = false;
             updateProgress();
             updateScoreUI(gainResult);
+            spawnWordScoreFloat(slot, gainResult);
             stopVerseAudio();
             playSfx('win');
             speakPraise(null);
@@ -302,6 +331,7 @@ export function startAyatGame({
           if (wasFixingWrong) {
             const gainResult = awardCorrectWord({ wasFixingWrong: true });
             updateScoreUI(gainResult);
+            spawnWordScoreFloat(slot, gainResult);
             locked = true;
             slot?.classList.add('fix-confirmed');
             for (const tileBtn of trayEl.querySelectorAll('.tile-btn')) {
@@ -348,6 +378,7 @@ export function startAyatGame({
           hintHighlighted = false;
           updateProgress();
           updateScoreUI(gainResult);
+          spawnWordScoreFloat(slot, gainResult);
           renderTray();
           if (gainResult.milestoneBonus > 0) {
             promptEl.textContent = `🎁 BONUS KELIPATAN ${gainResult.streak}×! +${gainResult.gained} poin · Lanjut Ayat ${sequence[cursor].verse_number}`;
