@@ -3749,96 +3749,96 @@ body[data-bg-scene="sungai"] {
   --emerald: #0E6B8A;
   --emerald-mid: #198BAE;
   --emerald-dark: #07465C;
-  --emerald-soft: #E0F5FA;
+  --emerald-soft: rgba(218, 246, 253, 0.78);
   --gold: #E09B26;
   --gold-bright: #F4C44E;
-  --gold-soft: #FEF6E2;
-  --surface: rgba(248, 253, 255, 0.94);
-  --surface-soft: #EBF9FD;
-  --border: #BAE3EE;
+  --gold-soft: rgba(254, 246, 224, 0.84);
+  --surface: rgba(244, 252, 255, 0.74);
+  --surface-soft: rgba(235, 249, 253, 0.72);
+  --border: rgba(154, 214, 232, 0.72);
   --ink: #102B36;
-  --hero-bg: linear-gradient(135deg, rgba(224, 247, 252, 0.94) 0%, rgba(254, 248, 224, 0.94) 58%, rgba(226, 248, 236, 0.94) 100%);
-  --hero-border: #A8DDE9;
+  --hero-bg: linear-gradient(135deg, rgba(214, 245, 253, 0.78) 0%, rgba(254, 247, 222, 0.78) 58%, rgba(222, 247, 234, 0.78) 100%);
+  --hero-border: rgba(156, 218, 234, 0.85);
 }
 
 body[data-bg-scene="gunung"] {
   --emerald: #1B5E42;
   --emerald-mid: #287D59;
   --emerald-dark: #0E3D29;
-  --emerald-soft: #E1F5EB;
+  --emerald-soft: rgba(220, 244, 231, 0.78);
   --gold: #D98E26;
   --gold-bright: #F0BA52;
-  --gold-soft: #FFF5DD;
-  --surface: rgba(247, 253, 249, 0.94);
-  --surface-soft: #ECF9F1;
-  --border: #B9DEC7;
+  --gold-soft: rgba(255, 245, 221, 0.84);
+  --surface: rgba(244, 252, 247, 0.74);
+  --surface-soft: rgba(235, 249, 241, 0.72);
+  --border: rgba(169, 216, 187, 0.72);
   --ink: #132B1F;
-  --hero-bg: linear-gradient(135deg, rgba(225, 245, 235, 0.94) 0%, rgba(255, 246, 222, 0.94) 58%, rgba(229, 243, 255, 0.94) 100%);
-  --hero-border: #B4DCC2;
+  --hero-bg: linear-gradient(135deg, rgba(220, 244, 231, 0.78) 0%, rgba(255, 246, 222, 0.78) 58%, rgba(226, 242, 255, 0.78) 100%);
+  --hero-border: rgba(166, 214, 185, 0.85);
 }
 
 body[data-bg-scene="pantai"] {
   --emerald: #0C6E9E;
   --emerald-mid: #1C91C7;
   --emerald-dark: #06496B;
-  --emerald-soft: #E1F5FE;
+  --emerald-soft: rgba(222, 244, 254, 0.78);
   --gold: #EC8822;
   --gold-bright: #FBBD4A;
-  --gold-soft: #FFF3DE;
-  --surface: rgba(255, 252, 244, 0.94);
-  --surface-soft: #F2FAFF;
-  --border: #BBE2F4;
+  --gold-soft: rgba(255, 243, 222, 0.84);
+  --surface: rgba(255, 251, 242, 0.74);
+  --surface-soft: rgba(240, 249, 255, 0.72);
+  --border: rgba(173, 218, 240, 0.72);
   --ink: #122C3D;
-  --hero-bg: linear-gradient(135deg, rgba(225, 245, 254, 0.94) 0%, rgba(255, 243, 214, 0.94) 60%, rgba(240, 252, 255, 0.94) 100%);
-  --hero-border: #B0DCF0;
+  --hero-bg: linear-gradient(135deg, rgba(222, 244, 254, 0.78) 0%, rgba(255, 243, 214, 0.78) 60%, rgba(236, 251, 255, 0.78) 100%);
+  --hero-border: rgba(168, 215, 238, 0.85);
 }
 
 body[data-bg-scene="taman"] {
   --emerald: #2A7B46;
   --emerald-mid: #3E9F60;
   --emerald-dark: #18512C;
-  --emerald-soft: #E7F9ED;
+  --emerald-soft: rgba(228, 249, 235, 0.78);
   --gold: #D9538B;
   --gold-bright: #F27FB0;
-  --gold-soft: #FCEAF2;
-  --surface: rgba(254, 251, 253, 0.94);
-  --surface-soft: #F2FCF5;
-  --border: #C4E7CD;
+  --gold-soft: rgba(252, 234, 242, 0.84);
+  --surface: rgba(253, 249, 252, 0.74);
+  --surface-soft: rgba(240, 251, 244, 0.72);
+  --border: rgba(182, 226, 194, 0.72);
   --ink: #1C2E21;
-  --hero-bg: linear-gradient(135deg, rgba(233, 249, 238, 0.94) 0%, rgba(252, 234, 242, 0.94) 58%, rgba(245, 252, 228, 0.94) 100%);
-  --hero-border: #BEE4C8;
+  --hero-bg: linear-gradient(135deg, rgba(230, 248, 236, 0.78) 0%, rgba(252, 232, 241, 0.78) 58%, rgba(244, 252, 226, 0.78) 100%);
+  --hero-border: rgba(178, 223, 191, 0.85);
 }
 
 body[data-bg-scene="malam"] {
   --emerald: #1E3A6D;
   --emerald-mid: #2C5194;
   --emerald-dark: #0F2144;
-  --emerald-soft: #E6EEFA;
+  --emerald-soft: rgba(228, 237, 252, 0.80);
   --gold: #E0A334;
   --gold-bright: #F4C358;
-  --gold-soft: #FEF6DD;
-  --surface: rgba(246, 249, 255, 0.94);
-  --surface-soft: #EDF2FC;
-  --border: #C0D0EB;
+  --gold-soft: rgba(254, 246, 221, 0.86);
+  --surface: rgba(242, 247, 255, 0.76);
+  --surface-soft: rgba(234, 241, 253, 0.74);
+  --border: rgba(182, 202, 236, 0.72);
   --ink: #152238;
-  --hero-bg: linear-gradient(135deg, rgba(230, 238, 250, 0.94) 0%, rgba(254, 246, 221, 0.94) 60%, rgba(235, 243, 255, 0.94) 100%);
-  --hero-border: #B7C9E6;
+  --hero-bg: linear-gradient(135deg, rgba(226, 236, 252, 0.80) 0%, rgba(254, 245, 218, 0.80) 60%, rgba(232, 241, 255, 0.80) 100%);
+  --hero-border: rgba(176, 198, 232, 0.85);
 }
 
 body[data-bg-scene="astronot"] {
   --emerald: #2E347E;
   --emerald-mid: #464EA8;
   --emerald-dark: #191D52;
-  --emerald-soft: #ECEEFF;
+  --emerald-soft: rgba(234, 237, 255, 0.80);
   --gold: #F59E0B;
   --gold-bright: #FBBF24;
-  --gold-soft: #FEF3C7;
-  --surface: rgba(247, 248, 255, 0.94);
-  --surface-soft: #EFF1FF;
-  --border: #C5CAEE;
+  --gold-soft: rgba(254, 243, 199, 0.86);
+  --surface: rgba(244, 246, 255, 0.76);
+  --surface-soft: rgba(236, 239, 255, 0.74);
+  --border: rgba(188, 194, 236, 0.72);
   --ink: #181A38;
-  --hero-bg: linear-gradient(135deg, rgba(236, 238, 255, 0.94) 0%, rgba(254, 243, 199, 0.94) 58%, rgba(224, 242, 254, 0.94) 100%);
-  --hero-border: #BCC2EC;
+  --hero-bg: linear-gradient(135deg, rgba(232, 235, 255, 0.80) 0%, rgba(254, 242, 196, 0.80) 58%, rgba(222, 241, 254, 0.80) 100%);
+  --hero-border: rgba(182, 189, 236, 0.85);
 }
 
 body[data-bg-scene]:not([data-bg-scene="default"])::before {
@@ -3876,6 +3876,11 @@ body[data-bg-scene="astronot"]::before {
   background-image: url('../assets/bg-astronot.svg');
 }
 
+body[data-bg-scene]:not([data-bg-scene="default"]) .top-bar {
+  opacity: 0.95;
+  backdrop-filter: blur(10px);
+}
+
 body[data-bg-scene]:not([data-bg-scene="default"]) .mode-panel,
 body[data-bg-scene]:not([data-bg-scene="default"]) .juz-panel,
 body[data-bg-scene]:not([data-bg-scene="default"]) .subview-header,
@@ -3885,30 +3890,57 @@ body[data-bg-scene]:not([data-bg-scene="default"]) .baca-controls-card,
 body[data-bg-scene]:not([data-bg-scene="default"]) .support-strip,
 body[data-bg-scene]:not([data-bg-scene="default"]) .murojaah-panel {
   background-color: var(--surface);
-  border-color: var(--border);
-  backdrop-filter: blur(8px);
+  border-color: rgba(255, 255, 255, 0.65);
+  border-radius: 24px;
+  box-shadow: 0 12px 30px rgba(9, 25, 45, 0.12), inset 0 1px 0 rgba(255, 255, 255, 0.7);
+  backdrop-filter: blur(14px) saturate(1.18);
+  transition: background-color 0.3s ease, border-color 0.3s ease, box-shadow 0.3s ease;
+}
+
+body[data-bg-scene]:not([data-bg-scene="default"]) .juz-panel-header {
+  opacity: 0.94;
 }
 
 body[data-bg-scene]:not([data-bg-scene="default"]) .hero-kids-card {
-  backdrop-filter: blur(8px);
+  border-radius: 24px;
+  border-color: rgba(255, 255, 255, 0.72);
+  box-shadow: 0 12px 28px rgba(9, 25, 45, 0.10), inset 0 1px 0 rgba(255, 255, 255, 0.75);
+  backdrop-filter: blur(14px) saturate(1.15);
 }
 
 body[data-bg-scene]:not([data-bg-scene="default"]) .mode-card:not(.active) {
-  background: linear-gradient(135deg, var(--surface-soft) 0%, #FFFFFF 100%);
-  border-color: var(--border);
+  background: linear-gradient(135deg, var(--surface-soft) 0%, rgba(255, 255, 255, 0.78) 100%);
+  border: 1.5px solid rgba(255, 255, 255, 0.75);
+  border-radius: 20px;
+  box-shadow: 0 6px 16px rgba(9, 25, 45, 0.08);
+}
+
+body[data-bg-scene]:not([data-bg-scene="default"]) .mode-card.active {
+  background: linear-gradient(135deg, var(--emerald-soft) 0%, rgba(255, 255, 255, 0.88) 100%);
+  border-radius: 20px;
+  box-shadow: 0 10px 24px rgba(9, 25, 45, 0.14);
 }
 
 body[data-bg-scene]:not([data-bg-scene="default"]) .juz-card,
 body[data-bg-scene]:not([data-bg-scene="default"]) .page-card,
 body[data-bg-scene]:not([data-bg-scene="default"]) .murojaah-surah-item,
 body[data-bg-scene]:not([data-bg-scene="default"]) .murojaah-quiz-builder {
-  background: #FFFFFF;
-  border-color: var(--border);
+  background: rgba(255, 255, 255, 0.80);
+  border-color: rgba(255, 255, 255, 0.75);
+  border-radius: 18px;
+  box-shadow: 0 4px 14px rgba(9, 25, 45, 0.07);
+}
+
+body[data-bg-scene]:not([data-bg-scene="default"]) .juz-card:hover:not(:disabled),
+body[data-bg-scene]:not([data-bg-scene="default"]) .page-card:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.94);
+  border-color: var(--emerald);
 }
 
 body[data-bg-scene]:not([data-bg-scene="default"]) .dialog-card {
-  background: var(--surface);
-  border: 2px solid var(--border);
+  background: rgba(255, 255, 255, 0.92);
+  border: 2px solid rgba(255, 255, 255, 0.85);
+  backdrop-filter: blur(14px);
 }
 
 /* Kertas Mushaf Al-Qur'an selalu jernih, tenang, buram solid agar bacaan ayat tidak terganggu */
@@ -4038,4 +4070,174 @@ body[data-bg-scene]:not([data-bg-scene="default"]) .app-footer {
   .bg-scene-preview {
     block-size: 74px;
   }
+}
+
+.icon-circle-btn.is-active {
+  background: var(--gold-soft);
+  border-color: var(--gold);
+}
+
+body.force-wide-landscape .main-container {
+  max-inline-size: min(100%, 1240px);
+}
+
+/* Optimasi Mode Landscape (Layar Mendatar di HP / Tablet / Android WebView) */
+@media (orientation: landscape) and (max-height: 560px) {
+  .top-bar {
+    position: relative;
+    padding: 6px max(12px, env(safe-area-inset-left)) 6px max(12px, env(safe-area-inset-right));
+  }
+
+  .main-container {
+    max-inline-size: min(100%, 1180px);
+    padding: 10px max(14px, env(safe-area-inset-left)) 20px max(14px, env(safe-area-inset-right));
+  }
+
+  .hero-kids-card {
+    padding: 10px 14px;
+    gap: 10px;
+  }
+
+  .mode-panel {
+    padding: 12px 14px;
+  }
+
+  .juz-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+  .game-top-bar {
+    padding: 8px 12px;
+    gap: 6px;
+  }
+
+  .game-guide-banner {
+    padding: 6px 12px;
+    font-size: 0.82rem;
+    margin-block-end: 8px;
+  }
+
+  .word-tray-dock {
+    position: static;
+    margin-block-start: 10px;
+    padding: 10px 12px;
+  }
+
+  .baca-actions-bar {
+    padding: 8px 10px;
+    gap: 6px;
+  }
+
+  .dialog-card {
+    max-block-size: 92dvh;
+    padding: 14px 16px;
+  }
+
+  .bg-dialog-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+.donation-box {
+  background: var(--gold-soft);
+  border: 1.5px solid var(--border);
+  border-radius: 18px;
+  padding: 14px 16px;
+  text-align: start;
+  margin-block-end: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.donation-box h2 {
+  margin: 0;
+  font-size: 0.96rem;
+  color: var(--emerald-dark);
+}
+
+.donation-box p {
+  margin: 0;
+  font-size: 0.84rem;
+  color: var(--muted);
+}
+
+.donation-qris-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 6px;
+  background: #FFFFFF;
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 12px;
+}
+
+.donation-qris-title {
+  font-size: 0.86rem;
+  color: var(--emerald-dark);
+}
+
+.donation-qris-img-btn {
+  border: 1px solid var(--border);
+  background: #FFFFFF;
+  border-radius: 12px;
+  padding: 6px;
+  cursor: zoom-in;
+  max-inline-size: 220px;
+  transition: transform 0.14s ease, box-shadow 0.14s ease;
+}
+
+.donation-qris-img-btn:hover {
+  transform: scale(1.02);
+  box-shadow: var(--shadow-sm);
+}
+
+.donation-qris-img {
+  display: block;
+  inline-size: 100%;
+  block-size: auto;
+  border-radius: 8px;
+}
+
+.donation-qris-note {
+  font-size: 0.76rem !important;
+  line-height: 1.4;
+}
+
+.donation-qris-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin-block-start: 4px;
+}
+
+.btn-copy-rekening {
+  background: var(--emerald);
+  color: #FFFFFF;
+  border: none;
+  border-radius: 999px;
+  padding: 6px 12px;
+  font-size: 0.78rem;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.btn-qris-save {
+  padding: 6px 12px !important;
+  font-size: 0.78rem !important;
+  text-decoration: none;
+}
+
+.qris-zoom-img {
+  display: block;
+  inline-size: 100%;
+  max-inline-size: 360px;
+  block-size: auto;
+  margin: 0 auto;
+  border-radius: 14px;
+  border: 1px solid var(--border);
 }

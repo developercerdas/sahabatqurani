@@ -419,10 +419,13 @@ export function renderBacaMushaf({
   syncBlindUI();
 
   const scheduleFit = () => requestAnimationFrame(() => fitMushafLines(paper));
+  window.__mushafRefitLines = scheduleFit;
   scheduleFit();
   document.fonts?.ready?.then(scheduleFit).catch(() => {});
   if (typeof ResizeObserver !== 'undefined') {
-    new ResizeObserver(scheduleFit).observe(paper);
+    boardEl._mushafResizeObserver?.disconnect();
+    boardEl._mushafResizeObserver = new ResizeObserver(scheduleFit);
+    boardEl._mushafResizeObserver.observe(paper);
   }
 
   if (initialResumeVerseKey && verseIndexMap.has(initialResumeVerseKey)) {

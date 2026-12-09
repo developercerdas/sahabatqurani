@@ -114,6 +114,7 @@ const els = {
   giftCount: document.getElementById('gift-count'),
   soundBtn: document.getElementById('btn-sound'),
   soundIcon: document.getElementById('sound-icon'),
+  btnRotateScreen: document.getElementById('btn-rotate-screen'),
 
   gardenIcon: document.getElementById('garden-icon'),
   gardenTitle: document.getElementById('garden-title'),
@@ -234,6 +235,8 @@ const els = {
   btnSupport: document.getElementById('btn-support'),
   btnOpenSupportCard: document.getElementById('btn-open-support-card'),
   supportDialog: document.getElementById('support-dialog'),
+  qrisZoomDialog: document.getElementById('qris-zoom-dialog'),
+  donationBox: document.getElementById('donation-box'),
   btnShareApp: document.getElementById('btn-share-app'),
 
   qariDialog: document.getElementById('qari-dialog'),
@@ -2284,6 +2287,81 @@ els.soundBtn.addEventListener('click', () => {
   els.soundIcon.textContent = next ? '🔊' : '🔇';
 });
 
+function syncRotateUI() {
+  const isNativeLand = Boolean(window.AndroidOrientationBridge?.isLandscape?.());
+  const isViewportLand = window.innerWidth > window.innerHeight;
+  const isWide = document.body.classList.contains('force-wide-landscape');
+  const active = isNativeLand || isWide || isViewportLand;
+  if (els.btnRotateScreen) {
+    els.btnRotateScreen.setAttribute('aria-pressed', String(active));
+    els.btnRotateScreen.classList.toggle('is-active', active);
+  }
+}
+
+els.btnRotateScreen?.addEventListener('click', async () => {
+  const currentlyLandscape =
+    Boolean(window.AndroidOrientationBridge?.isLandscape?.()) ||
+    document.body.classList.contains('force-wide-landscape');
+  const nextLandscape = !currentlyLandscape;
+
+  // Perbarui state & UI secara sinkron agar respons tombol selalu instan di web maupun Android
+  document.body.classList.toggle('force-wide-landscape', nextLandscape);
+  syncRotateUI();
+
+  if (window.AndroidOrientationBridge?.setLandscape) {
+    window.AndroidOrientationBridge.setLandscape(nextLandscape);
+    showToast(
+      nextLandscape ? '📺 Mode Landscape diaktifkan!' : '📱 Orientasi layar kembali otomatis'
+    );
+    setTimeout(() => window.__mushafRefitLines?.(), 260);
+    return;
+  }
+
+  let nativeWebRotated = false;
+  try {
+    if (nextLandscape) {
+      if (document.documentElement.requestFullscreen && !document.fullscreenElement) {
+        await document.documentElement.requestFullscreen().catch(() => {});
+      }
+      if (screen.orientation?.lock) {
+        await screen.orientation.lock('landscape');
+        nativeWebRotated = true;
+      }
+    } else {
+      if (screen.orientation?.unlock) screen.orientation.unlock();
+      if (document.fullscreenElement && document.exitFullscreen) {
+        await document.exitFullscreen().catch(() => {});
+      }
+      nativeWebRotated = true;
+    }
+  } catch {
+    nativeWebRotated = false;
+  }
+
+  setTimeout(() => window.__mushafRefitLines?.(), 200);
+  if (nativeWebRotated) {
+    showToast(
+      nextLandscape ? '📺 Mode Landscape diaktifkan!' : '📱 Kembali ke orientasi otomatis'
+    );
+  } else {
+    showToast(
+      nextLandscape
+        ? '📺 Tampilan lebar aktif! Di HP, putar layar ke samping — mode landscape didukung penuh.'
+        : '📱 Tampilan kembali standar'
+    );
+  }
+});
+
+window.addEventListener('orientationchange', () => {
+  syncRotateUI();
+  setTimeout(() => window.__mushafRefitLines?.(), 220);
+});
+window.addEventListener('resize', () => {
+  syncRotateUI();
+  window.__mushafRefitLines?.();
+});
+syncRotateUI();
+
 els.btnProfilePill.addEventListener('click', () => {
   renderProfilesDialog();
   openModalSafe(els.profileDialog);
@@ -2331,7 +2409,77 @@ els.createProfileForm.addEventListener('submit', async (e) => {
 
 els.btnRewards.addEventListener('click', openRewardsDialog);
 
-const openSupportModal = () => openModalSafe(els.supportDialog);
+const SEDEKAH_QRIS = {
+  imageSrc: 'assets/qris-dukungan.jpg',
+  label: 'QRIS ShopeePay · Semua Bank & E-Wallet',
+  note: 'Bisa di-scan dari ShopeePay, GoPay, DANA, OVO, LinkAja, BSI, BCA, BRI, Mandiri, BNI, & seluruh aplikasi QRIS.',
+};
+
+function renderSedekahBox() {
+  if (!els.donationBox) return;
+  els.donationBox.replaceChildren();
+
+  const heading = document.createElement('h2');
+  heading.textContent = '🤍 Sedekah Pengembangan Aplikasi';
+  els.donationBox.appendChild(heading);
+
+  const sub = document.createElement('p');
+  sub.textContent =
+    'Sedekah sukarela membantu pemeliharaan server audio murottal & pengembangan Mushaf Cerdas 30 Juz agar tetap gratis tanpa iklan.';
+  els.donationBox.appendChild(sub);
+
+  const card = document.createElement('div');
+  card.className = 'donation-qris-card';
+
+  const title = document.createElement('strong');
+  title.className = 'donation-qris-title';
+  title.textContent = SEDEKAH_QRIS.label;
+  card.appendChild(title);
+
+  const imgBtn = document.createElement('button');
+  imgBtn.type = 'button';
+  imgBtn.className = 'donation-qris-img-btn';
+  imgBtn.title = 'Klik untuk memperbesar QRIS';
+  const img = document.createElement('img');
+  img.src = SEDEKAH_QRIS.imageSrc;
+  img.alt = 'QRIS Sedekah Pengembangan Aplikasi Mushaf Cerdas';
+  img.className = 'donation-qris-img';
+  img.loading = 'lazy';
+  imgBtn.appendChild(img);
+  imgBtn.addEventListener('click', () => openModalSafe(els.qrisZoomDialog));
+  card.appendChild(imgBtn);
+
+  const note = document.createElement('p');
+  note.className = 'donation-qris-note';
+  note.textContent = SEDEKAH_QRIS.note;
+  card.appendChild(note);
+
+  const actions = document.createElement('div');
+  actions.className = 'donation-qris-actions';
+
+  const zoomBtn = document.createElement('button');
+  zoomBtn.type = 'button';
+  zoomBtn.className = 'btn-copy-rekening';
+  zoomBtn.textContent = '🔍 Perbesar QR';
+  zoomBtn.addEventListener('click', () => openModalSafe(els.qrisZoomDialog));
+
+  const saveLink = document.createElement('a');
+  saveLink.href = SEDEKAH_QRIS.imageSrc;
+  saveLink.download = 'QRIS-Sedekah-Mushaf-Cerdas.jpg';
+  saveLink.className = 'btn-ghost-pill btn-qris-save';
+  saveLink.textContent = '💾 Simpan QRIS';
+
+  actions.appendChild(zoomBtn);
+  actions.appendChild(saveLink);
+  card.appendChild(actions);
+
+  els.donationBox.appendChild(card);
+}
+
+const openSupportModal = () => {
+  renderSedekahBox();
+  openModalSafe(els.supportDialog);
+};
 els.btnSupport.addEventListener('click', openSupportModal);
 els.btnOpenSupportCard.addEventListener('click', openSupportModal);
 

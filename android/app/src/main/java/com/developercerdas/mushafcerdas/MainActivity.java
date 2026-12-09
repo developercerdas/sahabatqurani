@@ -1,5 +1,7 @@
 package com.developercerdas.mushafcerdas;
 
+import android.content.pm.ActivityInfo;
+import android.content.res.Configuration;
 import android.media.AudioAttributes;
 import android.media.AudioManager;
 import android.os.Bundle;
@@ -31,6 +33,7 @@ public class MainActivity extends BridgeActivity {
             WebSettings settings = getBridge().getWebView().getSettings();
             settings.setMediaPlaybackRequiresUserGesture(false);
             getBridge().getWebView().addJavascriptInterface(new AndroidSpeechBridge(), "AndroidSpeechBridge");
+            getBridge().getWebView().addJavascriptInterface(new AndroidOrientationBridge(), "AndroidOrientationBridge");
         }
 
         // Inisialisasi Android TTS native di STREAM_MUSIC agar suara pujian & koreksi lantang dan jernih
@@ -160,6 +163,24 @@ public class MainActivity extends BridgeActivity {
         @JavascriptInterface
         public void stopSpeech() {
             runOnUiThread(() -> stopNativeTts());
+        }
+    }
+
+    public class AndroidOrientationBridge {
+        @JavascriptInterface
+        public boolean isLandscape() {
+            return getResources().getConfiguration().orientation == Configuration.ORIENTATION_LANDSCAPE;
+        }
+
+        @JavascriptInterface
+        public void setLandscape(boolean enableLandscape) {
+            runOnUiThread(() -> {
+                setRequestedOrientation(
+                    enableLandscape
+                        ? ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
+                        : ActivityInfo.SCREEN_ORIENTATION_FULL_USER
+                );
+            });
         }
     }
 

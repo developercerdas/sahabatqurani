@@ -4,6 +4,7 @@
   "description": "Aplikasi belajar, hafalan, dan murojaah Al-Qur'an 30 Juz oleh Developer Cerdas | CV. Istana Barcode Computer",
   "start_url": "./",
   "display": "standalone",
+  "orientation": "any",
   "background_color": "#F5F2EA",
   "theme_color": "#0E4D37",
   "icons": [
