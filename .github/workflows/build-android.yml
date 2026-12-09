@@ -41,7 +41,7 @@ jobs:
         run: |
           sed -i 's/\r$//' gradlew
           chmod +x gradlew
-          ./gradlew assemblePreview bundleRelease
+          ./gradlew assemblePreview bundleRelease --no-daemon --stacktrace || ./gradlew assemblePreview bundleRelease --no-daemon --stacktrace
 
       - name: Upload APK (untuk instal langsung di HP Android)
         uses: actions/upload-artifact@v7
