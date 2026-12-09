@@ -33,6 +33,16 @@ import {
   formatDaysUntilReview,
 } from './murojaah-store.js';
 
+const BG_SCENES = [
+  { id: 'default', icon: '🌾', label: 'Klasik Polos', desc: 'Latar krem lembut standar mushaf', previewImg: '', swatch: '#F5F2EA' },
+  { id: 'sungai', icon: '🏞️', label: 'Sungai Jernih', desc: 'Aliran sungai, perahu kecil & pepohonan hijau', previewImg: 'assets/bg-sungai.svg', swatch: '#8BD3FF' },
+  { id: 'gunung', icon: '⛰️', label: 'Gunung Hijau', desc: 'Pegunungan sejuk, awan cerah & pohon pinus', previewImg: 'assets/bg-gunung.svg', swatch: '#76C7FF' },
+  { id: 'pantai', icon: '🏖️', label: 'Pantai Ceria', desc: 'Ombak biru tenang, pasir hangat & kelapa', previewImg: 'assets/bg-pantai.svg', swatch: '#68C8FF' },
+  { id: 'taman', icon: '🌷', label: 'Taman Bunga', desc: 'Padang rumput hijau & bunga warna-warni', previewImg: 'assets/bg-taman.svg', swatch: '#9BE2FF' },
+  { id: 'malam', icon: '🌙', label: 'Malam Berbintang', desc: 'Langit malam tenang dengan bulan sabit', previewImg: 'assets/bg-malam.svg', swatch: '#173866' },
+];
+const BG_STORAGE_KEY = 'mushaf_cerdas_bg_scene_v1';
+
 const MUSHAF_THEMES = [
   { id: 'classic', label: 'Krem Klasik', swatch: '#FCF9F0', minStars: 0 },
   { id: 'mint', label: 'Mint Sejuk', swatch: '#E7F9EF', minStars: 3 },
@@ -59,7 +69,7 @@ const MODE_LABELS = {
 };
 
 const GUIDE_BANNER_BY_MODE = {
-  ayat: '🧩 Seret potongan kata Arab ke atas mushaf (atau ketuk langsung)!',
+  ayat: '🧩 Susun kata Arab berurutan: tiap benar dapat poin, benar berturut-turut dapat bonus kelipatan hingga 5× + bonus streak!',
   sambung: '🚂 Baca atau dengarkan ayat di atas, lalu seret atau ketuk lanjutannya!',
   arti: '💡 Seret potongan arti ke kotak ayat (atau ketuk berurutan)!',
   baca: '🎧 Tekan ▶ Putar Berurutan untuk mendengar murottal, atau ketuk nomor ayat!',
@@ -94,6 +104,8 @@ const els = {
   activeAvatar: document.getElementById('active-avatar'),
   activeName: document.getElementById('active-name'),
   totalStars: document.getElementById('total-stars'),
+  totalPoints: document.getElementById('total-points'),
+  heroPoints: document.getElementById('hero-points'),
   giftCount: document.getElementById('gift-count'),
   soundBtn: document.getElementById('btn-sound'),
   soundIcon: document.getElementById('sound-icon'),
@@ -110,6 +122,8 @@ const els = {
   btnJumpFatihah: document.getElementById('btn-jump-fatihah'),
   btnQariHome: document.getElementById('btn-qari-home'),
   homeQariName: document.getElementById('home-qari-name'),
+  btnBgHome: document.getElementById('btn-bg-home'),
+  homeBgName: document.getElementById('home-bg-name'),
   juzSection: document.getElementById('juz-section'),
   brandLockup: document.querySelector('.brand-lockup'),
 
@@ -163,7 +177,9 @@ const els = {
   gameSurahTitle: document.getElementById('game-surah-title'),
   gameSurahArabic: document.getElementById('game-surah-arabic'),
   gameProgressText: document.getElementById('game-progress-text'),
+  gameScoreChip: document.getElementById('game-score-chip'),
   gameProgressFill: document.getElementById('game-progress-fill'),
+  trayScorePop: document.getElementById('tray-score-pop'),
   mushafBoard: document.getElementById('mushaf-board'),
   artiBoard: document.getElementById('arti-board'),
   sambungBoard: document.getElementById('sambung-board'),
@@ -177,6 +193,7 @@ const els = {
   btnPlayAudio: document.getElementById('btn-play-page-audio'),
   btnStopAudio: document.getElementById('btn-stop-page-audio'),
   btnQariPicker: document.getElementById('btn-qari-picker'),
+  btnBgPicker: document.getElementById('btn-bg-picker'),
   activeQariShort: document.getElementById('active-qari-short'),
   gameGuideBanner: document.getElementById('game-guide-banner'),
   btnGameLevelToggle: document.getElementById('btn-game-level-toggle'),
@@ -186,6 +203,9 @@ const els = {
   profilesList: document.getElementById('profiles-list'),
   genderPickerActive: document.getElementById('gender-picker-active'),
   themePicker: document.getElementById('theme-picker'),
+  bgScenePicker: document.getElementById('bg-scene-picker'),
+  bgDialog: document.getElementById('bg-dialog'),
+  bgDialogGrid: document.getElementById('bg-dialog-grid'),
   specialAvatars: document.getElementById('special-avatars'),
   createProfileForm: document.getElementById('create-profile-form'),
   newProfileName: document.getElementById('new-profile-name'),
@@ -355,6 +375,7 @@ function getActiveProfile() {
       name: 'Sahabat Qurani',
       avatar: '🌙',
       total_stars: 0,
+      total_points: 0,
       streak_days: 0,
       today_count: 0,
       daily_goal: 1,
@@ -377,11 +398,20 @@ function syncHeaderUI() {
   state.activeProfileId = profile.id;
   localStorage.setItem('mushaf_cerdas_profile_id', String(profile.id));
   document.body.dataset.mushafTheme = profile.mushaf_theme || 'classic';
+  const activeBgId = getActiveBgSceneId(profile);
+  document.body.dataset.bgScene = activeBgId;
+  if (els.homeBgName) {
+    const activeScene = BG_SCENES.find((s) => s.id === activeBgId) || BG_SCENES[0];
+    els.homeBgName.textContent = activeScene.label;
+  }
   setVoiceGender(profile.gender || 'laki');
   els.activeAvatar.textContent = profile.avatar;
   els.activeName.textContent = profile.name;
   const stars = profile.total_stars || 0;
   els.totalStars.textContent = String(stars);
+  const points = profile.total_points || 0;
+  if (els.totalPoints) els.totalPoints.textContent = points.toLocaleString('id-ID');
+  if (els.heroPoints) els.heroPoints.textContent = points.toLocaleString('id-ID');
 
   const stage = getGardenStage(stars);
   els.gardenIcon.textContent = stage.icon;
@@ -413,6 +443,115 @@ function syncResumeAudioUI() {
   } else {
     els.btnResumeAudio.hidden = true;
   }
+}
+
+function getActiveBgSceneId(profile = getActiveProfile()) {
+  const fromProfile = profile?.bg_scene;
+  if (fromProfile && BG_SCENES.some((s) => s.id === fromProfile)) return fromProfile;
+  try {
+    const cached = localStorage.getItem(BG_STORAGE_KEY);
+    if (cached && BG_SCENES.some((s) => s.id === cached)) return cached;
+  } catch {
+    // ignore storage errors
+  }
+  return 'default';
+}
+
+async function applyBackgroundScene(sceneId) {
+  const scene = BG_SCENES.find((s) => s.id === sceneId) || BG_SCENES[0];
+  document.body.dataset.bgScene = scene.id;
+  try {
+    localStorage.setItem(BG_STORAGE_KEY, scene.id);
+  } catch {
+    // ignore storage errors
+  }
+  if (els.homeBgName) els.homeBgName.textContent = scene.label;
+
+  const activeProfile = getActiveProfile();
+  try {
+    await api(`/api/profiles/${activeProfile.id}/preferences`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ bgScene: scene.id }),
+    });
+    await loadProfiles();
+  } catch {
+    // keep visual background applied even offline
+  }
+  renderBgScenePickers();
+  showToast(`${scene.icon} Background "${scene.label}" dipasang!`);
+}
+
+function renderBgScenePickers() {
+  const currentBg = getActiveBgSceneId();
+
+  if (els.bgScenePicker) {
+    els.bgScenePicker.replaceChildren();
+    for (const sc of BG_SCENES) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = `theme-chip${currentBg === sc.id ? ' active' : ''}`;
+      btn.dataset.bgId = sc.id;
+
+      const swatch = document.createElement('span');
+      swatch.className = 'theme-swatch bg-mini-swatch';
+      swatch.textContent = sc.icon;
+      swatch.style.background = sc.previewImg
+        ? `url('${sc.previewImg}') center / cover no-repeat`
+        : sc.swatch;
+
+      const label = document.createElement('span');
+      label.textContent = sc.label;
+
+      btn.appendChild(swatch);
+      btn.appendChild(label);
+      btn.addEventListener('click', () => applyBackgroundScene(sc.id));
+      els.bgScenePicker.appendChild(btn);
+    }
+  }
+
+  if (els.bgDialogGrid) {
+    els.bgDialogGrid.replaceChildren();
+    for (const sc of BG_SCENES) {
+      const card = document.createElement('button');
+      card.type = 'button';
+      card.className = `bg-scene-card${currentBg === sc.id ? ' active' : ''}`;
+      card.dataset.bgId = sc.id;
+
+      const preview = document.createElement('div');
+      preview.className = 'bg-scene-preview';
+      preview.style.background = sc.previewImg
+        ? `url('${sc.previewImg}') center bottom / cover no-repeat`
+        : sc.swatch;
+
+      const badge = document.createElement('span');
+      badge.className = 'bg-scene-badge';
+      badge.textContent = sc.icon;
+      preview.appendChild(badge);
+
+      const meta = document.createElement('div');
+      meta.className = 'bg-scene-meta';
+      const title = document.createElement('strong');
+      title.textContent = currentBg === sc.id ? `✓ ${sc.label}` : sc.label;
+      const desc = document.createElement('span');
+      desc.textContent = sc.desc;
+      meta.appendChild(title);
+      meta.appendChild(desc);
+
+      card.appendChild(preview);
+      card.appendChild(meta);
+      card.addEventListener('click', async () => {
+        await applyBackgroundScene(sc.id);
+        if (els.bgDialog?.open) els.bgDialog.close();
+      });
+      els.bgDialogGrid.appendChild(card);
+    }
+  }
+}
+
+function openBgDialog() {
+  renderBgScenePickers();
+  openModalSafe(els.bgDialog);
 }
 
 function syncQariUI() {
@@ -875,6 +1014,16 @@ function setActiveBoard(mode) {
     els.wordTiles.replaceChildren();
   }
   els.btnGameLevelToggle.hidden = mode === 'baca' || mode === 'murojaah';
+  if (els.gameScoreChip) {
+    els.gameScoreChip.hidden = mode !== 'ayat';
+    if (mode !== 'ayat') {
+      els.gameScoreChip.textContent = '💎 0';
+      els.gameScoreChip.classList.remove('score-chip-boost');
+    }
+  }
+  if (els.trayScorePop) {
+    els.trayScorePop.hidden = true;
+  }
   if (els.gameGuideBanner) {
     els.gameGuideBanner.textContent = GUIDE_BANNER_BY_MODE[mode] || GUIDE_BANNER_BY_MODE.ayat;
   }
@@ -1422,7 +1571,15 @@ async function openPageGame(
     els.btnGameLevelToggle.textContent =
       state.level === 2 ? '🦁 Hebat' : '🐣 Mudah';
 
-    const onComplete = async ({ stars, mistakes, hintsUsed }) => {
+    const onComplete = async ({
+      stars,
+      mistakes,
+      hintsUsed,
+      points = 0,
+      basePoints = 0,
+      bonusPoints = 0,
+      bestCombo = 0,
+    }) => {
       const saved = await api('/api/progress', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -1434,13 +1591,19 @@ async function openPageGame(
           stars,
           mistakes,
           hintsUsed,
+          points,
         }),
       });
 
       await loadProfiles();
       const activeProfile = getActiveProfile();
       els.winStars.textContent = '⭐'.repeat(stars) + '☆'.repeat(3 - stars);
-      els.winSummary.textContent = `Halaman ${pageNumber} selesai (${mistakes} salah, ${hintsUsed} bantuan). Total bintangmu: ${saved.total_stars} ⭐`;
+      if (state.mode === 'ayat') {
+        const totalPtsText = (saved.total_points ?? activeProfile.total_points ?? points).toLocaleString('id-ID');
+        els.winSummary.textContent = `Halaman ${pageNumber} selesai (${mistakes} salah, ${hintsUsed} bantuan). Perolehan: +${points.toLocaleString('id-ID')} poin (Dasar ${basePoints.toLocaleString('id-ID')} + Bonus Kelipatan ${bonusPoints.toLocaleString('id-ID')}, beruntun terbaik ${bestCombo}×). Total poinmu: ${totalPtsText} 💎 · Total bintang: ${saved.total_stars} ⭐`;
+      } else {
+        els.winSummary.textContent = `Halaman ${pageNumber} selesai (${mistakes} salah, ${hintsUsed} bantuan). Total bintangmu: ${saved.total_stars} ⭐`;
+      }
 
       // Show mini appreciation certificate
       els.winCertificate.hidden = false;
@@ -1487,6 +1650,8 @@ async function openPageGame(
         promptEl: els.trayPrompt,
         progressTextEl: els.gameProgressText,
         progressFillEl: els.gameProgressFill,
+        scoreChipEl: els.gameScoreChip,
+        scorePopEl: els.trayScorePop,
         hintBtnEl: els.btnHint,
         hintBadgeEl: els.hintBadge,
         murottalBtnEl: els.btnPlayAudio,
@@ -1613,7 +1778,7 @@ function renderProfilesDialog() {
     const genderBadge = p.gender === 'perempuan' ? '👧' : '👦';
     name.textContent = `${p.name} ${genderBadge}`;
     const stats = document.createElement('span');
-    stats.textContent = `⭐ ${p.total_stars || 0} · 🔥 ${p.streak_days || 0} hari · ${p.completed_levels || 0} halaman`;
+    stats.textContent = `⭐ ${p.total_stars || 0} · 💎 ${(p.total_points || 0).toLocaleString('id-ID')} poin · 🔥 ${p.streak_days || 0} hari · ${p.completed_levels || 0} halaman`;
     info.appendChild(name);
     info.appendChild(stats);
 
@@ -1684,6 +1849,7 @@ function renderProfilesDialog() {
   }
 
   els.specialAvatars.replaceChildren();
+  renderBgScenePickers();
   for (const item of SPECIAL_AVATARS) {
     const unlocked = stars >= item.minStars;
     const btn = document.createElement('button');
@@ -2063,6 +2229,8 @@ els.tabJuzPojok?.addEventListener('click', () => {
 });
 els.btnQariHome?.addEventListener('click', openQariDialog);
 els.btnQariPicker?.addEventListener('click', openQariDialog);
+els.btnBgHome?.addEventListener('click', openBgDialog);
+els.btnBgPicker?.addEventListener('click', openBgDialog);
 els.btnStopAudio?.addEventListener('click', () => stopVerseAudio());
 els.qariDialog?.addEventListener('close', () => stopVerseAudio());
 

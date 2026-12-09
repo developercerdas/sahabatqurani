@@ -142,12 +142,14 @@ function loadStore() {
         avatar: '🌙',
         gender: 'laki',
         mushaf_theme: 'classic',
+        bg_scene: 'default',
         last_page: 1,
         last_mode: 'ayat',
         streak_days: 0,
         last_active_date: null,
         daily_goal: 1,
         today_count: 0,
+        total_points: 0,
       },
     ],
     progress: [], // { profileId, mode, level, pageNumber, stars, mistakes, hintsUsed }
@@ -382,6 +384,7 @@ async function staticApi(url, options = {}) {
           ...prof,
           today_count: prof.last_active_date === today ? prof.today_count || 0 : 0,
           total_stars: stats.totalStars,
+          total_points: prof.total_points || 0,
           completed_levels: stats.completedTotal,
         };
       }),
@@ -398,16 +401,18 @@ async function staticApi(url, options = {}) {
       avatar: String(body.avatar || '🌙'),
       gender: body.gender === 'perempuan' ? 'perempuan' : 'laki',
       mushaf_theme: 'classic',
+      bg_scene: 'default',
       last_page: 1,
       last_mode: 'ayat',
       streak_days: 0,
       last_active_date: null,
       daily_goal: 1,
       today_count: 0,
+      total_points: 0,
     };
     store.profiles.push(created);
     saveStore(store);
-    return { profile: { ...created, total_stars: 0, completed_levels: 0 } };
+    return { profile: { ...created, total_stars: 0, total_points: 0, completed_levels: 0 } };
   }
 
   const prefMatch = p.match(/^\/api\/profiles\/(\d+)\/preferences$/);
@@ -419,8 +424,15 @@ async function staticApi(url, options = {}) {
     if (body.avatar) prof.avatar = body.avatar;
     if (body.gender === 'perempuan' || body.gender === 'laki') prof.gender = body.gender;
     if (body.mushafTheme) prof.mushaf_theme = body.mushafTheme;
+    if (body.bgScene) prof.bg_scene = body.bgScene;
     saveStore(store);
-    return { ok: true, avatar: prof.avatar, gender: prof.gender || 'laki', mushaf_theme: prof.mushaf_theme };
+    return {
+      ok: true,
+      avatar: prof.avatar,
+      gender: prof.gender || 'laki',
+      mushaf_theme: prof.mushaf_theme,
+      bg_scene: prof.bg_scene || 'default',
+    };
   }
 
   const delMatch = p.match(/^\/api\/profiles\/(\d+)$/);
@@ -487,17 +499,31 @@ async function staticApi(url, options = {}) {
     const stars = Math.min(3, Math.max(1, Number(body.stars) || 1));
     const mistakes = Math.max(0, Number(body.mistakes) || 0);
     const hintsUsed = Math.max(0, Number(body.hintsUsed) || 0);
+    const points = Math.max(0, Math.round(Number(body.points) || 0));
 
     const existing = store.progress.find(
       (r) => r.profileId === profileId && r.mode === mode && r.level === level && r.pageNumber === pageNumber
     );
+    const bestPagePoints = Math.max(existing?.bestPoints || 0, points);
     if (existing) {
       existing.stars = Math.max(existing.stars, stars);
       existing.mistakes = Math.min(existing.mistakes, mistakes);
       existing.hintsUsed = Math.min(existing.hintsUsed, hintsUsed);
+      existing.bestPoints = bestPagePoints;
     } else {
-      store.progress.push({ profileId, mode, level, pageNumber, stars, mistakes, hintsUsed });
+      store.progress.push({
+        profileId,
+        mode,
+        level,
+        pageNumber,
+        stars,
+        mistakes,
+        hintsUsed,
+        bestPoints: bestPagePoints,
+      });
     }
+
+    prof.total_points = (prof.total_points || 0) + points;
 
     const today = getLocalDateStr();
     const yesterday = getYesterdayStr();
@@ -521,6 +547,9 @@ async function staticApi(url, options = {}) {
 
     return {
       saved: true,
+      earned_points: points,
+      best_page_points: bestPagePoints,
+      total_points: prof.total_points || 0,
       total_stars: afterStats.totalStars,
       completed_levels: afterStats.completedTotal,
       streak_days: prof.streak_days,

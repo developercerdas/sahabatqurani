@@ -208,6 +208,7 @@ export function createProfilesRouter(appDb, quranDb) {
         ...p,
         today_count: effectiveTodayCount,
         total_stars: stats.totalStars,
+        total_points: p.total_points || 0,
         completed_levels: stats.completedTotal,
       };
     });
@@ -229,14 +230,15 @@ export function createProfilesRouter(appDb, quranDb) {
       .prepare('SELECT * FROM profiles WHERE id = ?')
       .get(info.lastInsertRowid);
     res.status(201).json({
-      profile: { ...created, total_stars: 0, completed_levels: 0 },
+      profile: { ...created, total_stars: 0, total_points: 0, completed_levels: 0 },
     });
   });
 
-  // PATCH /api/profiles/:id/preferences (update avatar, gender, or mushaf_theme)
+  // PATCH /api/profiles/:id/preferences (update avatar, gender, mushaf_theme, or bg_scene)
   router.patch('/profiles/:id/preferences', (req, res) => {
     const id = Number(req.params.id);
     const validThemes = new Set(['classic', 'mint', 'sky', 'blossom']);
+    const validScenes = new Set(['default', 'sungai', 'gunung', 'pantai', 'taman', 'malam']);
     const profile = appDb.prepare('SELECT * FROM profiles WHERE id = ?').get(id);
     if (!profile) return res.status(404).json({ error: 'Profil tidak ditemukan' });
 
@@ -248,12 +250,15 @@ export function createProfilesRouter(appDb, quranDb) {
     const mushafTheme = validThemes.has(req.body?.mushafTheme)
       ? req.body.mushafTheme
       : profile.mushaf_theme || 'classic';
+    const bgScene = validScenes.has(req.body?.bgScene)
+      ? req.body.bgScene
+      : profile.bg_scene || 'default';
 
     appDb
-      .prepare('UPDATE profiles SET avatar = ?, gender = ?, mushaf_theme = ? WHERE id = ?')
-      .run(avatar, gender, mushafTheme, id);
+      .prepare('UPDATE profiles SET avatar = ?, gender = ?, mushaf_theme = ?, bg_scene = ? WHERE id = ?')
+      .run(avatar, gender, mushafTheme, bgScene, id);
 
-    res.json({ ok: true, avatar, gender, mushaf_theme: mushafTheme });
+    res.json({ ok: true, avatar, gender, mushaf_theme: mushafTheme, bg_scene: bgScene });
   });
 
   // DELETE /api/profiles/:id
@@ -303,6 +308,7 @@ export function createProfilesRouter(appDb, quranDb) {
     const stars = Math.min(3, Math.max(1, Number(req.body?.stars) || 1));
     const mistakes = Math.max(0, Number(req.body?.mistakes) || 0);
     const hintsUsed = Math.max(0, Number(req.body?.hintsUsed) || 0);
+    const points = Math.max(0, Math.round(Number(req.body?.points) || 0));
 
     if (!profileId || !Number.isInteger(pageNumber) || pageNumber < 1 || pageNumber > 604) {
       return res.status(400).json({ error: 'Data progres tidak valid' });
@@ -319,20 +325,23 @@ export function createProfilesRouter(appDb, quranDb) {
     );
 
     const existing = appDb
-      .prepare('SELECT stars, mistakes, hints_used FROM progress WHERE profile_id = ? AND mode = ? AND level = ? AND page_number = ?')
+      .prepare('SELECT stars, mistakes, hints_used, best_points FROM progress WHERE profile_id = ? AND mode = ? AND level = ? AND page_number = ?')
       .get(profileId, mode, level, pageNumber);
+
+    const bestPagePoints = Math.max(existing?.best_points || 0, points);
 
     if (existing) {
       appDb
         .prepare(`
           UPDATE progress
-          SET stars = ?, mistakes = ?, hints_used = ?, completed_at = CURRENT_TIMESTAMP
+          SET stars = ?, mistakes = ?, hints_used = ?, best_points = ?, completed_at = CURRENT_TIMESTAMP
           WHERE profile_id = ? AND mode = ? AND level = ? AND page_number = ?
         `)
         .run(
           Math.max(existing.stars, stars),
           Math.min(existing.mistakes, mistakes),
           Math.min(existing.hints_used, hintsUsed),
+          bestPagePoints,
           profileId,
           mode,
           level,
@@ -341,13 +350,22 @@ export function createProfilesRouter(appDb, quranDb) {
     } else {
       appDb
         .prepare(`
-          INSERT INTO progress (profile_id, mode, level, page_number, stars, mistakes, hints_used)
-          VALUES (?, ?, ?, ?, ?, ?, ?)
+          INSERT INTO progress (profile_id, mode, level, page_number, stars, mistakes, hints_used, best_points)
+          VALUES (?, ?, ?, ?, ?, ?, ?, ?)
         `)
-        .run(profileId, mode, level, pageNumber, stars, mistakes, hintsUsed);
+        .run(profileId, mode, level, pageNumber, stars, mistakes, hintsUsed, bestPagePoints);
+    }
+
+    if (points > 0) {
+      appDb
+        .prepare('UPDATE profiles SET total_points = COALESCE(total_points, 0) + ? WHERE id = ?')
+        .run(points, profileId);
     }
 
     const activity = touchDailyActivity(profileId, pageNumber, mode, true);
+    const updatedProfile = appDb
+      .prepare('SELECT total_points FROM profiles WHERE id = ?')
+      .get(profileId);
     const afterStats = getProfileStats(profileId);
     const newlyUnlocked = GIFT_CARDS.filter(
       (c) => c.check(afterStats) && !beforeUnlocked.has(c.id)
@@ -361,6 +379,9 @@ export function createProfilesRouter(appDb, quranDb) {
 
     res.json({
       saved: true,
+      earned_points: points,
+      best_page_points: bestPagePoints,
+      total_points: updatedProfile?.total_points || 0,
       total_stars: afterStats.totalStars,
       completed_levels: afterStats.completedTotal,
       streak_days: activity?.streak_days || 0,

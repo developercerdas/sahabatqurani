@@ -77,12 +77,14 @@ export function openAppDb() {
       avatar TEXT NOT NULL DEFAULT '🌙',
       gender TEXT NOT NULL DEFAULT 'laki',
       mushaf_theme TEXT NOT NULL DEFAULT 'classic',
+      bg_scene TEXT NOT NULL DEFAULT 'default',
       last_page INTEGER NOT NULL DEFAULT 1,
       last_mode TEXT NOT NULL DEFAULT 'ayat',
       streak_days INTEGER NOT NULL DEFAULT 0,
       last_active_date TEXT,
       daily_goal INTEGER NOT NULL DEFAULT 1,
       today_count INTEGER NOT NULL DEFAULT 0,
+      total_points INTEGER NOT NULL DEFAULT 0,
       created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
     );
 
@@ -95,6 +97,7 @@ export function openAppDb() {
       stars INTEGER NOT NULL DEFAULT 1,
       mistakes INTEGER NOT NULL DEFAULT 0,
       hints_used INTEGER NOT NULL DEFAULT 0,
+      best_points INTEGER NOT NULL DEFAULT 0,
       completed_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
       UNIQUE(profile_id, mode, level, page_number),
       FOREIGN KEY(profile_id) REFERENCES profiles(id) ON DELETE CASCADE
@@ -110,17 +113,26 @@ export function openAppDb() {
   const alterProfileCols = [
     ['gender', "TEXT NOT NULL DEFAULT 'laki'"],
     ['mushaf_theme', "TEXT NOT NULL DEFAULT 'classic'"],
+    ['bg_scene', "TEXT NOT NULL DEFAULT 'default'"],
     ['last_page', 'INTEGER NOT NULL DEFAULT 1'],
     ['last_mode', "TEXT NOT NULL DEFAULT 'ayat'"],
     ['streak_days', 'INTEGER NOT NULL DEFAULT 0'],
     ['last_active_date', 'TEXT'],
     ['daily_goal', 'INTEGER NOT NULL DEFAULT 1'],
     ['today_count', 'INTEGER NOT NULL DEFAULT 0'],
+    ['total_points', 'INTEGER NOT NULL DEFAULT 0'],
   ];
   for (const [col, def] of alterProfileCols) {
     if (!profileCols.has(col)) {
       db.exec(`ALTER TABLE profiles ADD COLUMN ${col} ${def}`);
     }
+  }
+
+  const progCols = new Set(
+    db.prepare('PRAGMA table_info(progress)').all().map((c) => c.name)
+  );
+  if (!progCols.has('best_points')) {
+    db.exec('ALTER TABLE progress ADD COLUMN best_points INTEGER NOT NULL DEFAULT 0');
   }
 
   // Migrate progress table if old CHECK constraint only allowed ('ayat', 'arti')

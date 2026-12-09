@@ -1,0 +1,54 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1440 900" preserveAspectRatio="xMidYMid slice">
+  <defs>
+    <linearGradient id="skyM" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#76C7FF"/>
+      <stop offset="60%" stop-color="#C8ECFF"/>
+      <stop offset="100%" stop-color="#F2FAFF"/>
+    </linearGradient>
+    <linearGradient id="mBack" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#78A8C8"/>
+      <stop offset="100%" stop-color="#5386A8"/>
+    </linearGradient>
+    <linearGradient id="mMid" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#57AD86"/>
+      <stop offset="100%" stop-color="#2D7E5D"/>
+    </linearGradient>
+    <linearGradient id="mFront" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#6CD076"/>
+      <stop offset="100%" stop-color="#389852"/>
+    </linearGradient>
+  </defs>
+  <rect width="1440" height="900" fill="url(#skyM)"/>
+  <!-- Bright Sun -->
+  <circle cx="240" cy="150" r="66" fill="#FFE885"/>
+  <circle cx="240" cy="150" r="98" fill="#FFF5BA" opacity="0.45"/>
+  <!-- Clouds -->
+  <g fill="#FFFFFF" opacity="0.92">
+    <ellipse cx="560" cy="140" rx="76" ry="28"/>
+    <ellipse cx="615" cy="126" rx="52" ry="30"/>
+    <ellipse cx="1090" cy="160" rx="88" ry="30"/>
+    <ellipse cx="1150" cy="146" rx="58" ry="34"/>
+  </g>
+  <!-- Distant Snow-Capped Mountains -->
+  <polygon points="80,620 390,260 700,620" fill="url(#mBack)"/>
+  <polygon points="520,620 890,210 1260,620" fill="url(#mBack)"/>
+  <polygon points="940,620 1270,280 1540,620" fill="#6899BA"/>
+  <!-- Snow caps -->
+  <polygon points="390,260 328,332 368,318 395,342 425,318 452,332" fill="#FFFFFF" opacity="0.92"/>
+  <polygon points="890,210 818,292 862,275 896,304 934,275 962,292" fill="#FFFFFF" opacity="0.92"/>
+  <!-- Mid emerald mountains -->
+  <polygon points="-40,700 260,390 580,700" fill="url(#mMid)"/>
+  <polygon points="380,700 720,350 1070,700" fill="#3D946F"/>
+  <polygon points="880,700 1200,380 1500,700" fill="url(#mMid)"/>
+  <!-- Rolling foreground valley -->
+  <path d="M0 600 Q340 530 720 605 T1440 570 L1440 900 L0 900 Z" fill="url(#mFront)"/>
+  <!-- Pine Trees -->
+  <g fill="#1F6F46">
+    <polygon points="150,625 180,535 210,625"/>
+    <polygon points="156,580 180,508 204,580" fill="#278355"/>
+    <polygon points="225,640 250,565 275,640"/>
+    <polygon points="1210,615 1242,515 1274,615"/>
+    <polygon points="1216,568 1242,488 1268,568" fill="#278355"/>
+    <polygon points="1288,632 1316,552 1344,632"/>
+  </g>
+</svg>

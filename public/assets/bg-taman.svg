@@ -1,0 +1,54 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1440 900" preserveAspectRatio="xMidYMid slice">
+  <defs>
+    <linearGradient id="skyT" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#9BE2FF"/>
+      <stop offset="65%" stop-color="#DDF6FF"/>
+      <stop offset="100%" stop-color="#F6FCEB"/>
+    </linearGradient>
+    <linearGradient id="grassT" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#90DC7E"/>
+      <stop offset="100%" stop-color="#4CAF50"/>
+    </linearGradient>
+  </defs>
+  <rect width="1440" height="900" fill="url(#skyT)"/>
+  <circle cx="230" cy="145" r="64" fill="#FFE67A"/>
+  <g fill="#FFFFFF" opacity="0.9">
+    <ellipse cx="640" cy="135" rx="80" ry="28"/>
+    <ellipse cx="695" cy="122" rx="52" ry="30"/>
+    <ellipse cx="1140" cy="145" rx="76" ry="26"/>
+  </g>
+  <path d="M0 500 Q340 430 720 495 T1440 475 L1440 900 L0 900 Z" fill="#A5E58F"/>
+  <path d="M0 565 Q410 500 840 560 T1440 535 L1440 900 L0 900 Z" fill="url(#grassT)"/>
+  <!-- Big shade trees -->
+  <rect x="165" y="455" width="24" height="115" rx="6" fill="#8B5A2B"/>
+  <circle cx="177" cy="415" r="62" fill="#2E8B57"/>
+  <circle cx="130" cy="445" r="42" fill="#3CA469"/>
+  <circle cx="222" cy="445" r="42" fill="#3CA469"/>
+  <rect x="1245" y="445" width="24" height="120" rx="6" fill="#8B5A2B"/>
+  <circle cx="1257" cy="405" r="64" fill="#2E8B57"/>
+  <circle cx="1210" cy="435" r="44" fill="#3CA469"/>
+  <circle cx="1302" cy="435" r="44" fill="#3CA469"/>
+  <!-- Cute Garden Flowers -->
+  <g>
+    <g transform="translate(320,695)">
+      <circle cx="-9" cy="0" r="8" fill="#FB7185"/><circle cx="9" cy="0" r="8" fill="#FB7185"/>
+      <circle cx="0" cy="-9" r="8" fill="#FB7185"/><circle cx="0" cy="9" r="8" fill="#FB7185"/>
+      <circle cx="0" cy="0" r="7" fill="#FDE047"/>
+    </g>
+    <g transform="translate(540,745)">
+      <circle cx="-9" cy="0" r="8" fill="#C084FC"/><circle cx="9" cy="0" r="8" fill="#C084FC"/>
+      <circle cx="0" cy="-9" r="8" fill="#C084FC"/><circle cx="0" cy="9" r="8" fill="#C084FC"/>
+      <circle cx="0" cy="0" r="7" fill="#FDE047"/>
+    </g>
+    <g transform="translate(930,720)">
+      <circle cx="-9" cy="0" r="8" fill="#FBBF24"/><circle cx="9" cy="0" r="8" fill="#FBBF24"/>
+      <circle cx="0" cy="-9" r="8" fill="#FBBF24"/><circle cx="0" cy="9" r="8" fill="#FBBF24"/>
+      <circle cx="0" cy="0" r="7" fill="#FFFFFF"/>
+    </g>
+    <g transform="translate(1120,690)">
+      <circle cx="-9" cy="0" r="8" fill="#FB7185"/><circle cx="9" cy="0" r="8" fill="#FB7185"/>
+      <circle cx="0" cy="-9" r="8" fill="#FB7185"/><circle cx="0" cy="9" r="8" fill="#FB7185"/>
+      <circle cx="0" cy="0" r="7" fill="#FDE047"/>
+    </g>
+  </g>
+</svg>

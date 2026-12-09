@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1440 900" preserveAspectRatio="xMidYMid slice">
+  <defs>
+    <linearGradient id="skyN" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#0B1E3D"/>
+      <stop offset="60%" stop-color="#173866"/>
+      <stop offset="100%" stop-color="#28588A"/>
+    </linearGradient>
+    <linearGradient id="dune" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#1C4249"/>
+      <stop offset="100%" stop-color="#102C32"/>
+    </linearGradient>
+  </defs>
+  <rect width="1440" height="900" fill="url(#skyN)"/>
+  <!-- Glowing Crescent Moon -->
+  <circle cx="1160" cy="175" r="76" fill="#FFE680" opacity="0.22"/>
+  <path d="M1175 122 A52 52 0 1 0 1205 215 A42 42 0 1 1 1175 122 Z" fill="#FFE88A"/>
+  <!-- Twinkling Stars -->
+  <g fill="#FFF7CC">
+    <circle cx="170" cy="120" r="4"/><circle cx="290" cy="210" r="3"/>
+    <circle cx="430" cy="95" r="5"/><circle cx="580" cy="180" r="3"/>
+    <circle cx="740" cy="115" r="4"/><circle cx="890" cy="160" r="3.5"/>
+    <circle cx="1020" cy="90" r="4"/><circle cx="1310" cy="135" r="4.5"/>
+    <circle cx="1360" cy="270" r="3"/><circle cx="115" cy="285" r="3.5"/>
+  </g>
+  <!-- Calm Horizon Hills & Silhouettes -->
+  <path d="M0 600 Q350 510 720 580 T1440 550 L1440 900 L0 900 Z" fill="#173A4A"/>
+  <path d="M0 675 Q410 610 850 675 T1440 650 L1440 900 L0 900 Z" fill="url(#dune)"/>
+  <!-- Subtle Mosque Dome & Minaret Silhouette -->
+  <g fill="#0E252D" transform="translate(150,485)">
+    <rect x="40" y="70" width="120" height="75"/>
+    <path d="M55 70 Q100 10 145 70 Z"/>
+    <rect x="14" y="25" width="18" height="120"/>
+    <polygon points="14,25 23,5 32,25"/>
+  </g>
+</svg>

@@ -77,6 +77,11 @@
             <span id="total-stars">0</span>
           </div>
 
+          <div class="star-pill point-pill" title="Total Poin Hafalan" aria-label="Total poin">
+            <span aria-hidden="true">💎</span>
+            <span id="total-points">0</span>
+          </div>
+
           <button type="button" id="btn-sound" class="icon-circle-btn" aria-pressed="true" aria-label="Matikan atau nyalakan suara">
             <span id="sound-icon" aria-hidden="true">🔊</span>
           </button>
@@ -114,6 +119,7 @@
             <div class="streak-stats-row">
               <span class="streak-chip">🔥 Rutin: <strong id="streak-days">0</strong> hari</span>
               <span class="streak-chip">🎯 Hari ini: <strong id="today-count">0</strong>/<span id="daily-goal">1</span></span>
+              <span class="streak-chip streak-chip-points">💎 Poin: <strong id="hero-points">0</strong></span>
             </div>
             <div class="streak-cta-row">
               <button type="button" id="btn-jump-juz30-hero" class="btn-quick-juz-hero">🌟 Juz 30</button>
@@ -132,6 +138,9 @@
               <h1 id="home-title" class="panel-title">Mau Main Yang Mana?</h1>
             </div>
             <div class="mode-controls-cluster">
+              <button type="button" id="btn-bg-home" class="btn-qari-home btn-bg-home" title="Pilih background pemandangan favorit anak">
+                🏞️ Latar: <strong id="home-bg-name">Klasik Polos</strong> ▾
+              </button>
               <button type="button" id="btn-qari-home" class="btn-qari-home" title="Pilih suara Qori murottal">
                 🎙️ Qori: <strong id="home-qari-name">Alafasy</strong> ▾
               </button>
@@ -475,8 +484,12 @@
               🐣 Mudah
             </button>
             <span id="game-progress-text" class="progress-chip">0/0</span>
+            <span id="game-score-chip" class="score-chip" hidden aria-live="polite">💎 0</span>
             <button type="button" id="btn-qari-picker" class="btn-qari-pill" title="Pilih Qori Murottal">
               🎙️ <span id="active-qari-short">Alafasy</span> ▾
+            </button>
+            <button type="button" id="btn-bg-picker" class="btn-qari-pill" title="Pilih Background Pemandangan">
+              🏞️ Latar ▾
             </button>
             <div class="audio-control-cluster" role="group" aria-label="Kontrol Audio Murottal">
               <button type="button" id="btn-play-page-audio" class="btn-audio-play" data-swap-label="false" title="Putar suara murottal">
@@ -516,9 +529,12 @@
         <div id="word-tray-dock" class="word-tray-dock">
           <div class="tray-header">
             <span id="tray-prompt" class="tray-prompt">Ketuk kata berikutnya</span>
-            <button type="button" id="btn-hint" class="btn-hint">
-              <span aria-hidden="true">💡</span> Bantuan <span id="hint-badge" class="hint-badge">0</span>
-            </button>
+            <div class="tray-actions-right">
+              <span id="tray-score-pop" class="tray-score-pop" hidden aria-live="polite"></span>
+              <button type="button" id="btn-hint" class="btn-hint">
+                <span aria-hidden="true">💡</span> Bantuan <span id="hint-badge" class="hint-badge">0</span>
+              </button>
+            </div>
           </div>
           <div id="word-tiles" class="word-tiles" role="group" aria-label="Pilihan kata"></div>
         </div>
@@ -548,6 +564,9 @@
 
         <h2 class="form-sub" style="margin-top: 14px;">🎨 Tema Kertas Mushaf</h2>
         <div id="theme-picker" class="theme-picker" role="group" aria-label="Pilih tema kertas mushaf"></div>
+
+        <h2 class="form-sub" style="margin-top: 14px;">🏞️ Background Favorit Anak</h2>
+        <div id="bg-scene-picker" class="bg-scene-grid" role="group" aria-label="Pilih background pemandangan"></div>
 
         <h2 class="form-sub" style="margin-top: 14px;">🌟 Avatar Spesial Bintang</h2>
         <div id="special-avatars" class="avatar-picker" role="group" aria-label="Pilih avatar spesial"></div>
@@ -649,6 +668,22 @@
         <div id="qari-cat-pills" class="qari-cat-pills" role="tablist" aria-label="Kategori Qori"></div>
       </div>
       <div id="qari-list" class="qari-list"></div>
+    </div>
+  </dialog>
+
+  <!-- Native Modal: Pilih Background Pemandangan Anak -->
+  <dialog id="bg-dialog" closedby="any" aria-labelledby="bg-dialog-title">
+    <div class="dialog-card dialog-wide">
+      <div class="dialog-head">
+        <h1 id="bg-dialog-title">🏞️ Pilih Background Favorit</h1>
+        <form method="dialog">
+          <button type="submit" class="dialog-close" aria-label="Tutup pilihan background">✕</button>
+        </form>
+      </div>
+      <p class="dialog-desc">
+        Pilih suasana pemandangan yang kamu suka — ada <strong>Sungai Jernih</strong>, <strong>Gunung Hijau</strong>, <strong>Pantai Ceria</strong>, <strong>Taman Bunga</strong>, dan <strong>Malam Berbintang</strong>!
+      </p>
+      <div id="bg-dialog-grid" class="bg-dialog-grid"></div>
     </div>
   </dialog>
 

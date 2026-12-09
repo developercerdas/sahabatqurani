@@ -27,6 +27,8 @@ export function startAyatGame({
   promptEl,
   progressTextEl,
   progressFillEl,
+  scoreChipEl,
+  scorePopEl,
   hintBtnEl,
   hintBadgeEl,
   murottalBtnEl,
@@ -108,13 +110,86 @@ export function startAyatGame({
     boardEl.appendChild(lineEl);
   }
 
+  const BASE_WORD_POINT = level === 2 ? 15 : 10;
+  const MAX_MULTIPLIER = 5;
+  const FIX_POINT = 5;
+
   let cursor = 0;
   let mistakes = 0;
   let wordMistakes = 0;
   let hintsUsed = 0;
   let combo = 0;
+  let bestCombo = 0;
+  let score = 0;
+  let basePoints = 0;
+  let bonusPoints = 0;
   let hintHighlighted = false;
   let locked = false;
+
+  const awardCorrectWord = ({ wasFixingWrong }) => {
+    if (wasFixingWrong) {
+      combo = 0;
+      score += FIX_POINT;
+      basePoints += FIX_POINT;
+      return { gained: FIX_POINT, multiplier: 1, milestoneBonus: 0, streak: 0, wasFix: true };
+    }
+    combo += 1;
+    bestCombo = Math.max(bestCombo, combo);
+    const multiplier = Math.min(MAX_MULTIPLIER, combo);
+    const multipliedPoints = BASE_WORD_POINT * multiplier;
+    const milestoneBonus = combo >= 5 && combo % 5 === 0 ? combo * 5 : 0;
+    const gained = multipliedPoints + milestoneBonus;
+    score += gained;
+    basePoints += BASE_WORD_POINT;
+    bonusPoints += gained - BASE_WORD_POINT;
+    return { gained, multiplier, milestoneBonus, streak: combo, wasFix: false };
+  };
+
+  const updateScoreUI = (gainResult = null) => {
+    const multiplier = Math.min(MAX_MULTIPLIER, Math.max(1, combo));
+    if (scoreChipEl) {
+      scoreChipEl.hidden = false;
+      const comboSuffix =
+        combo >= 5
+          ? ` · 🔥 ${multiplier}× (${combo} beruntun)`
+          : combo >= 2
+            ? ` · 🔥 ${multiplier}×`
+            : '';
+      scoreChipEl.textContent = `💎 ${score.toLocaleString('id-ID')}${comboSuffix}`;
+      scoreChipEl.classList.toggle('score-chip-boost', combo >= 2);
+      if (gainResult && gainResult.gained > 0) {
+        scoreChipEl.classList.remove('score-chip-pop');
+        void scoreChipEl.offsetWidth;
+        scoreChipEl.classList.add('score-chip-pop');
+      }
+    }
+    if (scorePopEl) {
+      if (!gainResult) {
+        scorePopEl.hidden = true;
+      } else if (gainResult.gained === 0) {
+        scorePopEl.hidden = false;
+        scorePopEl.className = 'tray-score-pop tray-score-reset';
+        scorePopEl.textContent = 'Kombo reset';
+      } else {
+        scorePopEl.hidden = false;
+        scorePopEl.className = `tray-score-pop${
+          gainResult.milestoneBonus > 0
+            ? ' tray-score-bonus'
+            : gainResult.multiplier >= 2
+              ? ' tray-score-combo'
+              : ''
+        }`;
+        void scorePopEl.offsetWidth;
+        if (gainResult.milestoneBonus > 0) {
+          scorePopEl.textContent = `🎁 BONUS ${gainResult.streak}×! +${gainResult.gained}`;
+        } else if (gainResult.multiplier >= 2) {
+          scorePopEl.textContent = `🔥 ${gainResult.multiplier}× +${gainResult.gained}`;
+        } else {
+          scorePopEl.textContent = `+${gainResult.gained} poin`;
+        }
+      }
+    }
+  };
 
   const updateProgress = () => {
     const total = sequence.length;
@@ -130,8 +205,12 @@ export function startAyatGame({
     if (cursor >= sequence.length) return;
 
     const currentToken = sequence[cursor];
-    const comboNote = combo >= 3 ? ` · ✨ Lancar ${combo}x!` : '';
-    promptEl.textContent = `Seret ke mushaf atau ketuk kata berikutnya (Ayat ${currentToken.verse_number})${comboNote}`;
+    const nextMultiplier = Math.min(MAX_MULTIPLIER, combo + 1);
+    const comboNote =
+      combo >= 2
+        ? ` · 🔥 Kelipatan ${Math.min(MAX_MULTIPLIER, combo)}× (${combo} benar beruntun, berikutnya +${BASE_WORD_POINT * nextMultiplier} poin!)`
+        : '';
+    promptEl.textContent = `Seret atau ketuk kata berikutnya (Ayat ${currentToken.verse_number})${comboNote}`;
 
     // Mark current slot
     for (const [idx, el] of slotEls.entries()) {
@@ -194,16 +273,26 @@ export function startAyatGame({
           }
 
           if (isPageDone) {
+            const gainResult = awardCorrectWord({ wasFixingWrong });
             cursor++;
             wordMistakes = 0;
             hintHighlighted = false;
             updateProgress();
+            updateScoreUI(gainResult);
             stopVerseAudio();
             playSfx('win');
             speakPraise(null);
             const stars =
               mistakes <= 2 && hintsUsed <= 1 ? 3 : mistakes <= 6 && hintsUsed <= 3 ? 2 : 1;
-            onComplete({ stars, mistakes, hintsUsed });
+            onComplete({
+              stars,
+              mistakes,
+              hintsUsed,
+              points: score,
+              basePoints,
+              bonusPoints,
+              bestCombo,
+            });
             return;
           }
 
@@ -211,13 +300,15 @@ export function startAyatGame({
 
           // Bila baru membetulkan kata yang salah, tunggu bacaan pembetulan selesai sebelum lanjut ke kata/ayat berikutnya
           if (wasFixingWrong) {
+            const gainResult = awardCorrectWord({ wasFixingWrong: true });
+            updateScoreUI(gainResult);
             locked = true;
             slot?.classList.add('fix-confirmed');
             for (const tileBtn of trayEl.querySelectorAll('.tile-btn')) {
               tileBtn.disabled = true;
             }
             promptEl.classList.remove('coach-active');
-            promptEl.textContent = `✅ Bagus! Ayat ${currentToken.verse_number} sudah dibetulkan, dengarkan...`;
+            promptEl.textContent = `✅ Bagus! Ayat ${currentToken.verse_number} dibetulkan (+${gainResult.gained} poin), dengarkan...`;
 
             let advanced = false;
             const safetyTimer = setTimeout(
@@ -232,9 +323,10 @@ export function startAyatGame({
               slot?.classList.remove('fix-confirmed');
               cursor++;
               wordMistakes = 0;
-              combo = 1;
+              combo = 0;
               hintHighlighted = false;
               updateProgress();
+              updateScoreUI();
               renderTray();
             }
 
@@ -242,9 +334,9 @@ export function startAyatGame({
             return;
           }
 
-          const nextCombo = combo + 1;
+          const gainResult = awardCorrectWord({ wasFixingWrong: false });
           let praiseShown = null;
-          if (isEndOfVerse || nextCombo % 5 === 0) {
+          if (isEndOfVerse || gainResult.streak % 5 === 0) {
             praiseShown = speakPraise(targetAudio);
           } else {
             // Wait 260ms after chime so SFX and Arabic recitation never overlap
@@ -253,17 +345,23 @@ export function startAyatGame({
 
           cursor++;
           wordMistakes = 0;
-          combo = nextCombo;
           hintHighlighted = false;
           updateProgress();
+          updateScoreUI(gainResult);
           renderTray();
-          if (praiseShown) {
-            promptEl.textContent = `🎉 ${praiseShown} · Lanjut Ayat ${sequence[cursor].verse_number}`;
+          if (gainResult.milestoneBonus > 0) {
+            promptEl.textContent = `🎁 BONUS KELIPATAN ${gainResult.streak}×! +${gainResult.gained} poin · Lanjut Ayat ${sequence[cursor].verse_number}`;
+          } else if (gainResult.multiplier >= 2) {
+            promptEl.textContent = `🔥 Kelipatan ${gainResult.multiplier}× (+${gainResult.gained} poin)${praiseShown ? ` · ${praiseShown}` : ''} · Lanjut Ayat ${sequence[cursor].verse_number}`;
+          } else if (praiseShown) {
+            promptEl.textContent = `🎉 ${praiseShown} (+${gainResult.gained} poin) · Lanjut Ayat ${sequence[cursor].verse_number}`;
           }
         } else {
           mistakes++;
           wordMistakes++;
+          const hadCombo = combo >= 2;
           combo = 0;
+          updateScoreUI(hadCombo ? { gained: 0 } : null);
           hintHighlighted = true;
           playSfx('wrong');
           btn.disabled = true;
@@ -345,15 +443,25 @@ export function startAyatGame({
       }
       cursor++;
       wordMistakes = 0;
+      const hadCombo = combo >= 2;
       combo = 0;
       hintHighlighted = false;
       updateProgress();
+      updateScoreUI(hadCombo ? { gained: 0 } : null);
       if (cursor >= sequence.length) {
         stopVerseAudio();
         playSfx('win');
         const stars =
           mistakes <= 2 && hintsUsed <= 1 ? 3 : mistakes <= 6 && hintsUsed <= 3 ? 2 : 1;
-        onComplete({ stars, mistakes, hintsUsed });
+        onComplete({
+          stars,
+          mistakes,
+          hintsUsed,
+          points: score,
+          basePoints,
+          bonusPoints,
+          bestCombo,
+        });
       } else {
         renderTray();
       }
@@ -368,5 +476,6 @@ export function startAyatGame({
   };
 
   updateProgress();
+  updateScoreUI();
   renderTray();
 }

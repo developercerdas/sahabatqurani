@@ -1,0 +1,76 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1440 900" preserveAspectRatio="xMidYMid slice">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#8BD3FF"/>
+      <stop offset="55%" stop-color="#CDEFFF"/>
+      <stop offset="100%" stop-color="#EAF9FF"/>
+    </linearGradient>
+    <linearGradient id="hillFar" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#89D4A6"/>
+      <stop offset="100%" stop-color="#5DB983"/>
+    </linearGradient>
+    <linearGradient id="meadow" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#7FD07D"/>
+      <stop offset="100%" stop-color="#48A45D"/>
+    </linearGradient>
+    <linearGradient id="river" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#6FE3F2"/>
+      <stop offset="45%" stop-color="#2BBCE0"/>
+      <stop offset="100%" stop-color="#138BB8"/>
+    </linearGradient>
+  </defs>
+  <rect width="1440" height="900" fill="url(#sky)"/>
+  <!-- Sun -->
+  <circle cx="1210" cy="145" r="68" fill="#FFE67A" opacity="0.9"/>
+  <circle cx="1210" cy="145" r="96" fill="#FFF3B0" opacity="0.4"/>
+  <!-- Fluffy Clouds -->
+  <g fill="#FFFFFF" opacity="0.9">
+    <ellipse cx="240" cy="140" rx="75" ry="30"/>
+    <ellipse cx="290" cy="128" rx="58" ry="34"/>
+    <ellipse cx="195" cy="144" rx="45" ry="24"/>
+    <ellipse cx="760" cy="110" rx="85" ry="30"/>
+    <ellipse cx="815" cy="98" rx="55" ry="32"/>
+    <ellipse cx="705" cy="115" rx="48" ry="22"/>
+  </g>
+  <!-- Distant gentle hills -->
+  <path d="M0 440 Q260 330 560 410 T1120 385 T1440 430 L1440 900 L0 900 Z" fill="url(#hillFar)"/>
+  <!-- Green riverbanks -->
+  <path d="M0 500 Q380 440 720 495 T1440 475 L1440 900 L0 900 Z" fill="url(#meadow)"/>
+  <!-- Winding River -->
+  <path d="M770 465 C690 500 570 535 615 585 C665 640 890 665 860 740 C830 815 590 840 505 900 L975 900 C1050 820 1125 750 1030 675 C955 615 760 585 755 535 C750 500 810 480 835 465 Z" fill="url(#river)"/>
+  <!-- Sparkling water ripples -->
+  <g stroke="#DCF9FF" stroke-width="4" stroke-linecap="round" opacity="0.75">
+    <line x1="680" y1="575" x2="735" y2="575"/>
+    <line x1="815" y1="670" x2="890" y2="670"/>
+    <line x1="775" y1="775" x2="865" y2="775"/>
+    <line x1="660" y1="845" x2="760" y2="845"/>
+  </g>
+  <!-- River stones -->
+  <g fill="#9DB3B8">
+    <ellipse cx="600" cy="595" rx="22" ry="11"/>
+    <ellipse cx="628" cy="603" rx="14" ry="8" fill="#B7C8CC"/>
+    <ellipse cx="1040" cy="725" rx="26" ry="12"/>
+    <ellipse cx="1008" cy="734" rx="15" ry="8" fill="#B7C8CC"/>
+  </g>
+  <!-- Wooden Paper/Toy Boat -->
+  <g transform="translate(765,700)">
+    <path d="M0 20 L66 20 L54 36 L12 36 Z" fill="#C97B3A" stroke="#8C4E1F" stroke-width="2"/>
+    <line x1="33" y1="20" x2="33" y2="-16" stroke="#7A441A" stroke-width="3"/>
+    <path d="M35 -14 L60 12 L35 12 Z" fill="#FFFDF5"/>
+  </g>
+  <!-- Cute Riverside Trees -->
+  <g>
+    <rect x="148" y="450" width="20" height="82" rx="6" fill="#8B5A2B"/>
+    <circle cx="158" cy="422" r="46" fill="#2E8B57"/>
+    <circle cx="128" cy="442" r="32" fill="#3AA368"/>
+    <circle cx="186" cy="442" r="32" fill="#3AA368"/>
+
+    <rect x="262" y="492" width="16" height="66" rx="5" fill="#8B5A2B"/>
+    <circle cx="270" cy="472" r="36" fill="#369A62"/>
+
+    <rect x="1220" y="438" width="22" height="90" rx="6" fill="#8B5A2B"/>
+    <circle cx="1231" cy="408" r="50" fill="#2E8B57"/>
+    <circle cx="1196" cy="432" r="34" fill="#3AA368"/>
+    <circle cx="1264" cy="432" r="34" fill="#3AA368"/>
+  </g>
+</svg>
