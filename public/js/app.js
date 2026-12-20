@@ -2417,7 +2417,7 @@ els.btnShareApp?.addEventListener('click', async () => {
   const shareData = {
     title: 'Mushaf Cerdas · 30 Juz',
     text: "Yuk belajar membaca, sambung ayat, dan menghafal Al-Qur'an 30 Juz dengan cara menyenangkan untuk anak & keluarga!",
-    url: 'https://play.google.com/store/apps/details?id=com.developercerdas.mushafcerdas',
+    url: 'https://developercerdas.github.io/sahabatqurani/landing.html',
   };
   if (navigator.share) {
     try {
