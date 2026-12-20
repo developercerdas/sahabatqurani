@@ -225,12 +225,16 @@ function run() {
     fs.writeFileSync(distIndexPath, indexHtml, 'utf8');
   }
 
-  // Untuk bundle Play Store (--android), hapus aset QRIS & blok sedekah dari bundle APK/AAB
-  // agar APK 100% bersih untuk akun Non-Trader; halaman sedekah tetap tersedia di website.
+  // Untuk bundle Play Store (--android), hapus aset QRIS & halaman dukungan dari bundle APK/AAB
+  // agar APK 100% bersih untuk akun Non-Trader; halaman dukungan tetap tersedia terpisah di website.
   if (IS_ANDROID_BUNDLE) {
     const qrisAssetPath = path.join(DIST_DIR, 'assets', 'qris-dukungan.jpg');
     if (fs.existsSync(qrisAssetPath)) {
       fs.rmSync(qrisAssetPath, { force: true });
+    }
+    const dukunganPagePath = path.join(DIST_DIR, 'dukungan.html');
+    if (fs.existsSync(dukunganPagePath)) {
+      fs.rmSync(dukunganPagePath, { force: true });
     }
     const distLandingPath = path.join(DIST_DIR, 'landing.html');
     if (fs.existsSync(distLandingPath)) {
@@ -241,7 +245,7 @@ function run() {
       );
       fs.writeFileSync(distLandingPath, cleanedLanding, 'utf8');
     }
-    console.log('Mode Play Store (--android): QRIS & section sedekah dikeluarkan dari bundle APK/AAB.');
+    console.log('Mode Play Store (--android): QRIS & halaman dukungan dikeluarkan dari bundle APK/AAB.');
   }
 
   db.close();

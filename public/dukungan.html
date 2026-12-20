@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Dukungan Pengembangan · Mushaf Cerdas 30 Juz</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #F5F2EA;
+      --surface: #FFFFFF;
+      --emerald: #0E4D37;
+      --emerald-dark: #093727;
+      --emerald-soft: #E8F4EE;
+      --gold: #C8962E;
+      --gold-bright: #E5B94C;
+      --ink: #1E2421;
+      --muted: #555E59;
+      --border: #E2DDD0;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+      font-size: 16px;
+      line-height: 1.7;
+      background: var(--bg);
+      color: var(--ink);
+      min-block-size: 100dvh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .nav-bar {
+      background: linear-gradient(135deg, var(--emerald-dark) 0%, var(--emerald) 100%);
+      border-block-end: 3px solid var(--gold);
+      padding: 12px 20px;
+      color: #fff;
+    }
+
+    .nav-inner {
+      max-inline-size: 760px;
+      margin-inline: auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      text-decoration: none;
+      color: #fff;
+    }
+
+    .brand strong { display: block; font-size: 1.02rem; font-weight: 800; line-height: 1.15; }
+    .brand span { display: block; font-size: 0.74rem; color: #F4DC9A; font-weight: 600; }
+
+    .nav-cta {
+      background: var(--gold-bright);
+      color: #2A1F03;
+      text-decoration: none;
+      font-weight: 800;
+      font-size: 0.88rem;
+      padding: 8px 16px;
+      border-radius: 999px;
+    }
+
+    main {
+      max-inline-size: 640px;
+      width: 100%;
+      margin-inline: auto;
+      padding: 36px 20px 48px;
+    }
+
+    .support-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 22px;
+      padding: 28px 24px;
+      text-align: center;
+      box-shadow: 0 8px 24px rgba(14, 77, 55, 0.06);
+    }
+
+    h1 {
+      margin: 0 0 10px;
+      font-size: clamp(22px, 4vw, 28px);
+      font-weight: 800;
+      color: var(--emerald-dark);
+    }
+
+    p {
+      margin: 0 0 14px;
+      color: var(--muted);
+    }
+
+    .qris-box {
+      background: var(--emerald-soft);
+      border: 1px solid #C2DEC9;
+      border-radius: 18px;
+      padding: 18px;
+      margin: 18px 0;
+    }
+
+    .qris-img {
+      display: block;
+      max-inline-size: 250px;
+      inline-size: 100%;
+      block-size: auto;
+      margin: 10px auto 14px;
+      border-radius: 12px;
+      border: 1px solid #E5DEC9;
+      background: #FFFFFF;
+    }
+
+    .btn-row {
+      display: flex;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .btn-primary {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      text-decoration: none;
+      padding: 10px 20px;
+      border-radius: 999px;
+      background: var(--emerald);
+      color: #FFFFFF;
+      font-weight: 800;
+      font-size: 0.92rem;
+    }
+
+    .btn-outline {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      text-decoration: none;
+      padding: 10px 18px;
+      border-radius: 999px;
+      border: 1.5px solid var(--emerald);
+      color: var(--emerald);
+      font-weight: 800;
+      font-size: 0.92rem;
+    }
+
+    footer {
+      margin-block-start: auto;
+      background: var(--emerald-dark);
+      color: #E7F0EB;
+      text-align: center;
+      padding: 16px 20px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      border-block-start: 2px solid var(--gold);
+    }
+  </style>
+</head>
+<body>
+  <header class="nav-bar">
+    <div class="nav-inner">
+      <a href="landing.html" class="brand">
+        <span aria-hidden="true" style="font-size: 1.4rem;">🕌</span>
+        <span>
+          <strong>Developer Cerdas</strong>
+          <span>Mushaf Cerdas · 30 Juz</span>
+        </span>
+      </a>
+      <a href="./" class="nav-cta">Buka Aplikasi →</a>
+    </div>
+  </header>
+
+  <main>
+    <section class="support-card">
+      <h1>🤍 Sedekah Pengembangan Aplikasi</h1>
+      <p>
+        <strong>Mushaf Cerdas 30 Juz</strong> disediakan <strong>100% gratis tanpa iklan</strong> agar anak, santri, dan keluarga dapat belajar Al-Qur'an dengan nyaman.
+        Sedekah sukarela ini murni untuk membantu pemeliharaan server &amp; pengembangan aplikasi lanjutan (tidak ada fitur berbayar maupun pembukaan kunci tambahan).
+      </p>
+
+      <div class="qris-box">
+        <strong style="color: var(--emerald-dark);">QRIS ShopeePay · Semua Bank &amp; E-Wallet</strong>
+        <img src="assets/qris-dukungan.jpg" alt="QRIS ShopeePay untuk sedekah pengembangan aplikasi Mushaf Cerdas" class="qris-img">
+        <p style="font-size: 0.84rem; margin-bottom: 12px;">
+          Mendukung ShopeePay, GoPay, DANA, OVO, LinkAja, BSI, BCA, BRI, Mandiri, BNI, dan seluruh aplikasi QRIS.
+        </p>
+        <a href="assets/qris-dukungan.jpg" download="QRIS-Sedekah-Mushaf-Cerdas.jpg" class="btn-primary">💾 Simpan Gambar QRIS</a>
+      </div>
+
+      <div class="btn-row">
+        <a href="landing.html" class="btn-outline">← Kembali ke Halaman Info</a>
+        <a href="privacy.html" class="btn-outline">🔒 Kebijakan Privasi</a>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    Oleh Developer Cerdas | CV. Istana Barcode Computer
+  </footer>
+</body>
+</html>

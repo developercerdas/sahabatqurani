@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Kebijakan Privasi · Mushaf Cerdas 30 Juz</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #F5F2EA;
+      --surface: #FFFFFF;
+      --soft: #FAF8F2;
+      --emerald: #0E4D37;
+      --emerald-dark: #093727;
+      --emerald-soft: #E8F4EE;
+      --gold: #C8962E;
+      --gold-bright: #E5B94C;
+      --ink: #1E2421;
+      --muted: #555E59;
+      --border: #E2DDD0;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+      font-size: 16px;
+      line-height: 1.7;
+      background: var(--bg);
+      color: var(--ink);
+      min-block-size: 100dvh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .nav-bar {
+      position: sticky;
+      inset-block-start: 0;
+      z-index: 20;
+      background: linear-gradient(135deg, var(--emerald-dark) 0%, var(--emerald) 100%);
+      border-block-end: 3px solid var(--gold);
+      padding: 12px 20px;
+      color: #fff;
+    }
+
+    .nav-inner {
+      max-inline-size: 860px;
+      margin-inline: auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      text-decoration: none;
+      color: #fff;
+    }
+
+    .brand strong {
+      display: block;
+      font-size: 1.02rem;
+      font-weight: 800;
+      line-height: 1.15;
+    }
+
+    .brand span {
+      display: block;
+      font-size: 0.74rem;
+      color: #F4DC9A;
+      font-weight: 600;
+    }
+
+    .nav-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .nav-link {
+      color: #fff;
+      text-decoration: none;
+      font-weight: 700;
+      font-size: 0.88rem;
+      padding: 8px 14px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 255, 255, 0.28);
+    }
+
+    .nav-cta {
+      background: var(--gold-bright);
+      color: #2A1F03;
+      text-decoration: none;
+      font-weight: 800;
+      font-size: 0.88rem;
+      padding: 8px 16px;
+      border-radius: 999px;
+    }
+
+    main {
+      max-inline-size: 860px;
+      width: 100%;
+      margin-inline: auto;
+      padding: 32px 20px 48px;
+    }
+
+    .policy-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 22px;
+      padding: 28px 26px;
+      box-shadow: 0 8px 24px rgba(14, 77, 55, 0.06);
+    }
+
+    .eyebrow {
+      margin: 0 0 6px;
+      font-size: 0.78rem;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      color: var(--gold);
+      text-transform: uppercase;
+    }
+
+    h1 {
+      margin: 0 0 8px;
+      font-size: clamp(24px, 4vw, 32px);
+      font-weight: 800;
+      line-height: 1.25;
+      color: var(--emerald-dark);
+    }
+
+    .meta {
+      margin: 0 0 22px;
+      font-size: 0.9rem;
+      color: var(--muted);
+      padding-block-end: 16px;
+      border-block-end: 1px solid var(--border);
+    }
+
+    h2 {
+      margin: 24px 0 8px;
+      font-size: 1.1rem;
+      font-weight: 800;
+      color: var(--emerald-dark);
+    }
+
+    p, ul {
+      margin: 0 0 12px;
+      color: var(--ink);
+    }
+
+    ul {
+      padding-inline-start: 20px;
+    }
+
+    li {
+      margin-block-end: 6px;
+    }
+
+    .highlight-box {
+      background: var(--emerald-soft);
+      border: 1px solid #C2DEC9;
+      border-radius: 14px;
+      padding: 14px 16px;
+      margin: 16px 0;
+    }
+
+    .highlight-box p {
+      margin: 0;
+      font-size: 0.94rem;
+    }
+
+    code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 0.88em;
+      background: var(--soft);
+      border: 1px solid var(--border);
+      padding: 1px 6px;
+      border-radius: 6px;
+    }
+
+    footer {
+      margin-block-start: auto;
+      background: var(--emerald-dark);
+      color: #E7F0EB;
+      text-align: center;
+      padding: 16px 20px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      border-block-start: 2px solid var(--gold);
+    }
+
+    @media (max-width: 600px) {
+      .policy-card {
+        padding: 20px 16px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header class="nav-bar">
+    <div class="nav-inner">
+      <a href="landing.html" class="brand">
+        <span aria-hidden="true" style="font-size: 1.4rem;">🕌</span>
+        <span>
+          <strong>Developer Cerdas</strong>
+          <span>Mushaf Cerdas · 30 Juz</span>
+        </span>
+      </a>
+      <div class="nav-actions">
+        <a href="landing.html" class="nav-link">Tentang Aplikasi</a>
+        <a href="./" class="nav-cta">Buka Aplikasi →</a>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <article class="policy-card">
+      <p class="eyebrow">PRIVACY POLICY</p>
+      <h1>Kebijakan Privasi Mushaf Cerdas · 30 Juz</h1>
+      <p class="meta">
+        <strong>Berlaku sejak:</strong> 20 Desember 2026 &nbsp;·&nbsp;
+        <strong>ID Aplikasi:</strong> <code>com.developercerdas.mushafcerdas</code> &nbsp;·&nbsp;
+        <strong>Pengembang:</strong> Developer Cerdas · CV. Istana Barcode Computer
+      </p>
+
+      <div class="highlight-box">
+        <p>
+          <strong>Ringkasan Singkat:</strong> <strong>Mushaf Cerdas · 30 Juz</strong> adalah aplikasi edukasi Al-Qur'an gratis tanpa iklan, tanpa pembelian dalam aplikasi, dan tanpa pengumpulan data pribadi ke server eksternal. Seluruh data profil belajar dan progres hafalan disimpan secara lokal di perangkat Anda.
+        </p>
+      </div>
+
+      <h2>1. Data yang Tidak Kami Kumpulkan</h2>
+      <p>Kami tidak meminta pendaftaran akun, kata sandi, alamat email, nomor telepon, lokasi GPS, kontak, foto, ataupun pengenal iklan pribadi. Kami juga tidak menjual, menyewakan, atau membagikan data pengguna kepada pihak ketiga mana pun.</p>
+
+      <h2>2. Data yang Disimpan Secara Lokal di Perangkat</h2>
+      <p>Untuk mendukung pengalaman belajar dan muroja'ah keluarga atau santri, aplikasi menyimpan data berikut hanya di penyimpanan lokal perangkat Anda (<code>localStorage</code>):</p>
+      <ul>
+        <li>Nama profil panggilan pilihan pengguna (tidak wajib menggunakan nama asli), pilihan avatar, dan pengaturan suara panduan.</li>
+        <li>Progres penyelesaian halaman Al-Qur'an, poin latihan, bintang, streak harian, koleksi kartu motivasi, dan daftar muroja'ah.</li>
+        <li>Preferensi tampilan seperti tema warna mushaf, latar pemandangan, dan pilihan Qori.</li>
+      </ul>
+      <p>Data lokal tersebut tidak dikirim ke server pengembang dan berada sepenuhnya dalam kendali pengguna di perangkat masing-masing.</p>
+
+      <h2>3. Tidak Ada Iklan, Pelacakan, dan Transaksi Dalam Aplikasi</h2>
+      <ul>
+        <li><strong>Bebas Iklan (No Ads):</strong> Aplikasi tidak memuat SDK jaringan iklan pihak ketiga.</li>
+        <li><strong>Tanpa Pelacakan (No Analytics Tracking):</strong> Aplikasi tidak memasang pelacak aktivitas lintas aplikasi atau profil perilaku pengguna.</li>
+        <li><strong>Gratis Sepenuhnya:</strong> Seluruh 30 Juz (604 halaman), mode latihan, dan fitur muroja'ah tersedia gratis tanpa pembelian dalam aplikasi.</li>
+      </ul>
+
+      <h2>4. Mode Offline dan Akses Jaringan Opsional</h2>
+      <p>Seluruh teks Al-Qur'an 30 Juz (604 halaman), tata letak baris Mushaf, terjemahan Bahasa Indonesia, font Arab lokal, serta seluruh mode permainan edukatif tersimpan di dalam aplikasi dan dapat digunakan secara <strong>offline</strong> tanpa kuota internet.</p>
+      <p>Koneksi internet hanya digunakan secara opsional apabila pengguna menekan tombol putar audio murottal Qori secara streaming (melalui arsip audio terbuka <code>verses.quran.com</code> / <code>audio.qurancdn.com</code>) atau memilih membuka halaman informasi eksternal di browser perangkat.</p>
+
+      <h2>5. Privasi Anak dan Keluarga</h2>
+      <p>Mushaf Cerdas dirancang ramah bagi anak, pelajar, santri, maupun orang tua. Aplikasi tidak memiliki fitur obrolan antar pengguna, tidak mengizinkan unggahan konten publik, dan tidak menampilkan iklan. Orang tua atau wali dapat mengawasi penggunaan profil belajar secara langsung pada perangkat.</p>
+
+      <h2>6. Menghapus Data Pengguna</h2>
+      <p>Pengguna dapat menghapus data profil belajar kapan saja melalui menu pengelolaan profil di dalam aplikasi, atau menghapus seluruh data aplikasi langsung melalui menu <strong>Pengaturan Android &gt; Aplikasi &gt; Mushaf Cerdas &gt; Penyimpanan &gt; Hapus Data</strong>.</p>
+
+      <h2>7. Perubahan Kebijakan Privasi</h2>
+      <p>Apabila di kemudian hari terdapat pembaruan fitur yang memengaruhi kebijakan ini, pembaruan akan dipublikasikan langsung pada halaman Kebijakan Privasi ini beserta tanggal berlakunya.</p>
+
+      <h2>8. Informasi Pengembang</h2>
+      <p>
+        <strong>Developer Cerdas · CV. Istana Barcode Computer</strong><br>
+        Halaman Informasi Aplikasi: <a href="landing.html">landing.html</a>
+      </p>
+    </article>
+  </main>
+
+  <footer>
+    Kebijakan Privasi Resmi · Developer Cerdas | CV. Istana Barcode Computer
+  </footer>
+</body>
+</html>

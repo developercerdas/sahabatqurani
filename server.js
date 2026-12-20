@@ -23,6 +23,14 @@ app.get('/landing', (_req, res) => {
   res.sendFile(path.join(__dirname, 'public', 'landing.html'));
 });
 
+app.get('/privacy', (_req, res) => {
+  res.sendFile(path.join(__dirname, 'public', 'privacy.html'));
+});
+
+app.get('/dukungan', (_req, res) => {
+  res.sendFile(path.join(__dirname, 'public', 'dukungan.html'));
+});
+
 app.get('/health', (_req, res) => {
   const pages = quranDb.prepare('SELECT COUNT(*) AS count FROM pages').get().count;
   res.json({ ok: true, pages_synced: pages });
