@@ -8,6 +8,7 @@ const ROOT = path.join(__dirname, '..');
 const PUBLIC_DIR = path.join(ROOT, 'public');
 const DIST_DIR = path.join(ROOT, 'dist');
 const DATA_STATIC_DIR = path.join(DIST_DIR, 'data-static');
+const IS_ANDROID_BUNDLE = process.argv.includes('--android');
 
 const pad3 = (n) => String(n).padStart(3, '0');
 
@@ -222,6 +223,25 @@ function run() {
       .replace(/href="css\/style\.css(?:\?v=[^"]*)?"/g, `href="css/style.css?v=${buildTag}"`)
       .replace(/src="js\/app\.js(?:\?v=[^"]*)?"/g, `src="js/app.js?v=${buildTag}"`);
     fs.writeFileSync(distIndexPath, indexHtml, 'utf8');
+  }
+
+  // Untuk bundle Play Store (--android), hapus aset QRIS & blok sedekah dari bundle APK/AAB
+  // agar APK 100% bersih untuk akun Non-Trader; halaman sedekah tetap tersedia di website.
+  if (IS_ANDROID_BUNDLE) {
+    const qrisAssetPath = path.join(DIST_DIR, 'assets', 'qris-dukungan.jpg');
+    if (fs.existsSync(qrisAssetPath)) {
+      fs.rmSync(qrisAssetPath, { force: true });
+    }
+    const distLandingPath = path.join(DIST_DIR, 'landing.html');
+    if (fs.existsSync(distLandingPath)) {
+      const landingHtml = fs.readFileSync(distLandingPath, 'utf8');
+      const cleanedLanding = landingHtml.replace(
+        /\s*<!--\s*WEB_ONLY_SEDEKAH_START\s*-->[\s\S]*?<!--\s*WEB_ONLY_SEDEKAH_END\s*-->\s*/g,
+        '\n'
+      );
+      fs.writeFileSync(distLandingPath, cleanedLanding, 'utf8');
+    }
+    console.log('Mode Play Store (--android): QRIS & section sedekah dikeluarkan dari bundle APK/AAB.');
   }
 
   db.close();

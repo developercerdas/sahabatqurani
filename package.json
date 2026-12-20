@@ -10,7 +10,8 @@
     "sync-juz30": "node scripts/sync-quran-data.js --juz=30",
     "sync-all": "node scripts/sync-quran-data.js --all",
     "build-static": "node scripts/export-static.js",
-    "cap:sync": "npm run build-static && npx cap sync android"
+    "build-android-static": "node scripts/export-static.js --android",
+    "cap:sync": "npm run build-android-static && npx cap sync android"
   },
   "dependencies": {
     "@capacitor/android": "^9.0.0",

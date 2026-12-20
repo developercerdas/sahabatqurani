@@ -33,7 +33,7 @@ jobs:
 
       - name: Sync Capacitor Android assets
         run: |
-          npm run build-static
+          npm run build-android-static
           npx cap sync android
 
       - name: Build Shrunk APK & Release AAB
