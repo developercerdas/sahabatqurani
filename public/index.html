@@ -542,6 +542,30 @@
           </div>
           <div id="word-tiles" class="word-tiles" role="group" aria-label="Pilihan kata"></div>
         </div>
+
+        <!-- Sticky Bottom Murottal Player Bar (Quran For Mobile Style) -->
+        <div id="murottal-player-bar" class="murottal-player-bar" hidden role="region" aria-label="Pemutar Audio Murottal">
+          <div class="mp-info-row">
+            <div class="mp-track-meta">
+              <strong id="mp-track-title">📖 Al-Fatihah : Ayat 1</strong>
+              <span id="mp-track-sub">🎙️ Alafasy · Online</span>
+            </div>
+            <span id="mp-track-count" class="mp-track-count">1 / 7</span>
+          </div>
+          <div class="mp-controls-row">
+            <div class="mp-transport">
+              <button type="button" id="mp-prev" class="mp-icon-btn" title="Ayat Sebelumnya" aria-label="Ayat Sebelumnya">⏮</button>
+              <button type="button" id="mp-play-pause" class="mp-play-btn" title="Jeda atau Lanjutkan Audio" aria-label="Jeda atau Lanjutkan Audio">⏸ Jeda</button>
+              <button type="button" id="mp-next" class="mp-icon-btn" title="Ayat Berikutnya" aria-label="Ayat Berikutnya">⏭</button>
+              <button type="button" id="mp-stop" class="mp-icon-btn mp-stop-btn" title="Hentikan Audio" aria-label="Hentikan Audio">⏹</button>
+            </div>
+            <div class="mp-options">
+              <button type="button" id="mp-repeat" class="mp-pill-btn" title="Mode Pengulangan Ayat/Halaman">🔁 1×</button>
+              <button type="button" id="mp-speed" class="mp-pill-btn" title="Kecepatan Bacaan">⚡ 1×</button>
+              <button type="button" id="mp-download" class="mp-pill-btn mp-dl-btn" title="Unduh Audio Offline">⬇️</button>
+            </div>
+          </div>
+        </div>
       </section>
     </main>
 
@@ -652,27 +676,62 @@
     </div>
   </dialog>
 
-  <!-- Native Modal: Menu Memilih Qori -->
+  <!-- Native Modal: Menu Memilih Qori & Kelola Audio Offline -->
   <dialog id="qari-dialog" closedby="any" aria-labelledby="qari-dialog-title">
     <div class="dialog-card dialog-wide">
       <div class="dialog-head">
-        <h1 id="qari-dialog-title">🎙️ Pilih Suara Qori Murottal</h1>
+        <h1 id="qari-dialog-title">🎙️ Murottal Qori &amp; Audio Offline</h1>
         <form method="dialog">
           <button type="submit" class="dialog-close" aria-label="Tutup menu Qori">✕</button>
         </form>
       </div>
-      <p class="dialog-desc">
-        Tersedia <strong>33 Qori pilihan</strong> termasuk <strong>Syaikh Al-Minshawi &amp; Anak (Talaqqi)</strong> untuk anak-anak, Tilawah/Mujawwad, Imam Haramain, &amp; Tartil Harian. <em>(Catatan: arsip audio per-ayat 30 Juz terbuka saat ini belum menyediakan rekaman Qariah perempuan; suara Laki-laki/Perempuan tersedia untuk Panduan Belajar di bawah ini.)</em>
-      </p>
-      <div class="qari-voice-box">
-        <span class="qari-voice-label">🗣️ Suara Panduan Belajar:</span>
-        <div id="qari-voice-gender-picker" class="gender-picker" role="group" aria-label="Pilih suara panduan laki-laki atau perempuan"></div>
+      <div class="qari-modal-tabs" role="tablist" aria-label="Pilih tab Qori atau Unduh Audio Offline">
+        <button type="button" id="tab-qari-list" class="qari-modal-tab active" role="tab" aria-selected="true">🎙️ Pilih Qori (33)</button>
+        <button type="button" id="tab-qari-offline" class="qari-modal-tab" role="tab" aria-selected="false">⬇️ Kelola Audio Offline</button>
       </div>
-      <div class="qari-filter-bar">
-        <input type="search" id="qari-search-input" placeholder="Cari nama Qori atau gaya bacaan (contoh: Alafasy, Abdul Basit, Talaqqi, Sudais)..." aria-label="Cari Qori">
-        <div id="qari-cat-pills" class="qari-cat-pills" role="tablist" aria-label="Kategori Qori"></div>
+
+      <div id="qari-list-panel">
+        <p class="dialog-desc">
+          Tersedia <strong>33 Qori pilihan</strong> termasuk <strong>Syaikh Al-Minshawi &amp; Anak (Talaqqi)</strong> untuk anak-anak, Tilawah/Mujawwad, Imam Haramain, &amp; Tartil Harian. Audio yang sudah diputar atau diunduh otomatis tersimpan offline di perangkat.
+        </p>
+        <div class="qari-voice-box">
+          <span class="qari-voice-label">🗣️ Suara Panduan Belajar:</span>
+          <div id="qari-voice-gender-picker" class="gender-picker" role="group" aria-label="Pilih suara panduan laki-laki atau perempuan"></div>
+        </div>
+        <div class="qari-filter-bar">
+          <input type="search" id="qari-search-input" placeholder="Cari nama Qori atau gaya bacaan (contoh: Alafasy, Abdul Basit, Talaqqi, Sudais)..." aria-label="Cari Qori">
+          <div id="qari-cat-pills" class="qari-cat-pills" role="tablist" aria-label="Kategori Qori"></div>
+        </div>
+        <div id="qari-list" class="qari-list"></div>
       </div>
-      <div id="qari-list" class="qari-list"></div>
+
+      <div id="qari-offline-panel" hidden>
+        <div class="offline-summary-card">
+          <div class="offline-summary-info">
+            <strong id="offline-active-qari-label">🎙️ Qori Aktif: Alafasy</strong>
+            <span id="offline-audio-stats">Tersimpan offline: 0 surah · 0 ayat (0 MB)</span>
+          </div>
+          <div class="offline-summary-actions">
+            <button type="button" id="btn-download-juz30" class="btn-primary-pill">⬇️ Unduh Juz 30</button>
+            <button type="button" id="btn-clear-audio-cache" class="btn-ghost-pill">🗑️ Hapus Semua</button>
+          </div>
+        </div>
+
+        <div id="offline-download-progress" class="offline-download-progress" hidden>
+          <div class="offline-dl-head">
+            <strong id="offline-dl-label">Mengunduh audio...</strong>
+            <button type="button" id="btn-cancel-audio-download" class="btn-back-compact">✕ Batal</button>
+          </div>
+          <div class="game-progress-track">
+            <div id="offline-dl-fill" class="game-progress-fill" style="width: 0%;"></div>
+          </div>
+        </div>
+
+        <div class="qari-filter-bar">
+          <input type="search" id="offline-surah-search" placeholder="Cari nomor atau nama surah untuk diunduh (contoh: Yasin, Al-Kahfi, An-Naba)..." aria-label="Cari surah untuk unduh audio">
+        </div>
+        <div id="offline-surah-list" class="qari-list offline-surah-list"></div>
+      </div>
     </div>
   </dialog>
 

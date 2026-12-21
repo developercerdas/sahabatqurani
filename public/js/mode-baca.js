@@ -1,9 +1,12 @@
 import {
   toggleVersePlaylist,
+  togglePlaylistPlayPause,
   stopVerseAudio,
   onPlaybackStateChange,
+  onPlaylistStateChange,
   getLastPlayedAudio,
   saveLastPlayedAudio,
+  getSurahAudioCacheStatus,
 } from './audio.js';
 import {
   isCenterAlignedMushafLine,
@@ -29,6 +32,8 @@ export function renderBacaMushaf({
   onTestMemory,
   onMurojaahReview,
   onAudioBookmarkSaved,
+  onOpenOfflineAudio,
+  surahsMetaMap = null,
 }) {
   stopVerseAudio();
   boardEl.replaceChildren();
@@ -99,7 +104,7 @@ export function renderBacaMushaf({
   autoPlayBtn.type = 'button';
   autoPlayBtn.className = 'btn-audio-play';
   autoPlayBtn.textContent = '▶ Putar Berurutan';
-  autoPlayBtn.dataset.playingLabel = '🔊 Sedang Memutar';
+  autoPlayBtn.dataset.playingLabel = '⏸ Jeda Audio';
 
   const stopPlayBtn = document.createElement('button');
   stopPlayBtn.type = 'button';
@@ -107,6 +112,35 @@ export function renderBacaMushaf({
   stopPlayBtn.textContent = '⏹ Stop Audio';
   stopPlayBtn.disabled = true;
   stopPlayBtn.addEventListener('click', () => stopVerseAudio());
+
+  const surahIdsOnPage = [...new Set(verses.map((v) => v.chapter_id))];
+  const offlineDownloadBtn = document.createElement('button');
+  offlineDownloadBtn.type = 'button';
+  offlineDownloadBtn.id = 'btn-baca-download-audio';
+  offlineDownloadBtn.className = 'btn-qari-pill';
+
+  const syncOfflineBtnLabel = () => {
+    if (!surahsMetaMap || surahIdsOnPage.length === 0) {
+      offlineDownloadBtn.textContent = '⬇️ Unduh Audio';
+      return;
+    }
+    let allCached = true;
+    for (const sid of surahIdsOnPage) {
+      const meta = surahsMetaMap.get(sid);
+      const count = meta?.verses_count || 0;
+      const st = getSurahAudioCacheStatus(sid, count);
+      if (!st.isComplete) {
+        allCached = false;
+        break;
+      }
+    }
+    offlineDownloadBtn.textContent = allCached ? '✅ Audio Offline' : '⬇️ Unduh Audio';
+  };
+  syncOfflineBtnLabel();
+  offlineDownloadBtn.addEventListener('click', () => {
+    const firstSurah = surahsMetaMap?.get(surahIdsOnPage[0]);
+    onOpenOfflineAudio?.(firstSurah?.name_simple || '');
+  });
 
   const savedAudio = getLastPlayedAudio(profileId);
   const hasSavedOnPage =
@@ -127,11 +161,32 @@ export function renderBacaMushaf({
     toggleVersePlaylist(verses, startIdx, autoPlayBtn, highlightActiveVerse);
   });
 
-  onPlaybackStateChange((playing) => {
+  boardEl._unsubPlayback?.();
+  boardEl._unsubPlayback = onPlaybackStateChange((playing) => {
     if (document.body.contains(stopPlayBtn)) {
       stopPlayBtn.disabled = !playing;
     }
   });
+
+  boardEl._unsubPlaylist?.();
+  boardEl._unsubPlaylist = onPlaylistStateChange((snap) => {
+    if (!document.body.contains(autoPlayBtn)) return;
+    if (snap.status === 'playing') {
+      autoPlayBtn.textContent = '⏸ Jeda Audio';
+      autoPlayBtn.classList.add('playing');
+      stopPlayBtn.disabled = false;
+    } else if (snap.status === 'paused') {
+      autoPlayBtn.textContent = '▶ Lanjutkan';
+      autoPlayBtn.classList.remove('playing');
+      stopPlayBtn.disabled = false;
+    } else {
+      autoPlayBtn.textContent = '▶ Putar Berurutan';
+      autoPlayBtn.classList.remove('playing');
+      stopPlayBtn.disabled = true;
+    }
+    syncOfflineBtnLabel();
+  });
+  boardEl._refreshOfflineBadge = syncOfflineBtnLabel;
 
   const transToggleBtn = document.createElement('button');
   transToggleBtn.type = 'button';
@@ -183,6 +238,7 @@ export function renderBacaMushaf({
   actionBar.appendChild(autoPlayBtn);
   actionBar.appendChild(stopPlayBtn);
   actionBar.appendChild(resumeAudioBtn);
+  actionBar.appendChild(offlineDownloadBtn);
   actionBar.appendChild(blindToggleBtn);
   actionBar.appendChild(transToggleBtn);
   actionBar.appendChild(markReadBtn);
@@ -340,9 +396,13 @@ export function renderBacaMushaf({
   navRow.appendChild(homeNavBtn);
   navRow.appendChild(nextBtn);
 
-  autoPlayBtn.addEventListener('click', () =>
-    toggleVersePlaylist(verses, 0, autoPlayBtn, highlightActiveVerse)
-  );
+  autoPlayBtn.addEventListener('click', () => {
+    if (autoPlayBtn.textContent === '▶ Lanjutkan') {
+      togglePlaylistPlayPause();
+      return;
+    }
+    toggleVersePlaylist(verses, 0, autoPlayBtn, highlightActiveVerse);
+  });
 
   transToggleBtn.addEventListener('click', () => {
     showTranslation = !showTranslation;

@@ -13,7 +13,20 @@ import {
   toggleVerseAudio,
   buildVerseAudioUrl,
   onPlaybackStateChange,
+  onPlaylistStateChange,
+  onAudioPlaybackNotice,
   getLastPlayedAudio,
+  togglePlaylistPlayPause,
+  prevPlaylistVerse,
+  nextPlaylistVerse,
+  cyclePlaylistRepeatMode,
+  cycleAudioPlaybackRate,
+  getSurahAudioCacheStatus,
+  getAudioCacheSummary,
+  syncAudioCacheFromStorage,
+  downloadSurahAudio,
+  deleteSurahAudio,
+  clearAllAudioCache,
 } from './audio.js';
 import { launchConfetti } from './celebration.js';
 import { startAyatGame } from './game-ayat.js';
@@ -238,10 +251,37 @@ const els = {
   btnShareApp: document.getElementById('btn-share-app'),
 
   qariDialog: document.getElementById('qari-dialog'),
+  tabQariList: document.getElementById('tab-qari-list'),
+  tabQariOffline: document.getElementById('tab-qari-offline'),
+  qariListPanel: document.getElementById('qari-list-panel'),
+  qariOfflinePanel: document.getElementById('qari-offline-panel'),
   qariList: document.getElementById('qari-list'),
   qariSearchInput: document.getElementById('qari-search-input'),
   qariCatPills: document.getElementById('qari-cat-pills'),
   qariVoiceGenderPicker: document.getElementById('qari-voice-gender-picker'),
+
+  offlineActiveQariLabel: document.getElementById('offline-active-qari-label'),
+  offlineAudioStats: document.getElementById('offline-audio-stats'),
+  btnDownloadJuz30: document.getElementById('btn-download-juz30'),
+  btnClearAudioCache: document.getElementById('btn-clear-audio-cache'),
+  offlineDownloadProgress: document.getElementById('offline-download-progress'),
+  offlineDlLabel: document.getElementById('offline-dl-label'),
+  offlineDlFill: document.getElementById('offline-dl-fill'),
+  btnCancelAudioDownload: document.getElementById('btn-cancel-audio-download'),
+  offlineSurahSearch: document.getElementById('offline-surah-search'),
+  offlineSurahList: document.getElementById('offline-surah-list'),
+
+  murottalPlayerBar: document.getElementById('murottal-player-bar'),
+  mpTrackTitle: document.getElementById('mp-track-title'),
+  mpTrackSub: document.getElementById('mp-track-sub'),
+  mpTrackCount: document.getElementById('mp-track-count'),
+  mpPrev: document.getElementById('mp-prev'),
+  mpPlayPause: document.getElementById('mp-play-pause'),
+  mpNext: document.getElementById('mp-next'),
+  mpStop: document.getElementById('mp-stop'),
+  mpRepeat: document.getElementById('mp-repeat'),
+  mpSpeed: document.getElementById('mp-speed'),
+  mpDownload: document.getElementById('mp-download'),
 };
 
 function showToast(message) {
@@ -742,9 +782,10 @@ function renderSurahGrid(query) {
     arab.setAttribute('lang', 'ar');
     arab.textContent = s.name_arabic;
 
+    const audioStatus = getSurahAudioCacheStatus(s.id, s.verses_count);
     const playTag = document.createElement('span');
     playTag.className = 'mini-play-chip';
-    playTag.textContent = '▶ Main';
+    playTag.textContent = audioStatus.isComplete ? '✅ Offline · ▶' : '▶ Main';
 
     rightBox.appendChild(arab);
     rightBox.appendChild(playTag);
@@ -1711,6 +1752,9 @@ async function openPageGame(
           updateUrlHash(buildGameHash(), { push: false });
         },
         onAudioBookmarkSaved: syncResumeAudioUI,
+        surahsMetaMap: new Map(state.surahs.map((s) => [s.id, s])),
+        onOpenOfflineAudio: (surahQuery = '') =>
+          openQariDialog({ tab: 'offline', offlineQuery: surahQuery }),
         onMurojaahReview: ({ passed, surahIds }) => {
           const isPojokView = !normalizedSurahId;
           recordMurojaahResult(state.activeProfileId, {
@@ -1947,6 +1991,158 @@ function renderVoiceGenderButtons(containerEl, onUpdated) {
   }
 }
 
+let activeQariTab = 'list';
+let activeDownloadAbort = null;
+let qariVoiceTestActive = false;
+
+function formatMb(bytes) {
+  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+}
+
+function setQariDialogTab(tab = 'list') {
+  activeQariTab = tab === 'offline' ? 'offline' : 'list';
+  const isOffline = activeQariTab === 'offline';
+  els.tabQariList?.classList.toggle('active', !isOffline);
+  els.tabQariOffline?.classList.toggle('active', isOffline);
+  els.tabQariList?.setAttribute('aria-selected', String(!isOffline));
+  els.tabQariOffline?.setAttribute('aria-selected', String(isOffline));
+  if (els.qariListPanel) els.qariListPanel.hidden = isOffline;
+  if (els.qariOfflinePanel) els.qariOfflinePanel.hidden = !isOffline;
+  if (isOffline) {
+    renderOfflineAudioPanel();
+  }
+}
+
+async function startSurahBatchDownload(surahsToDownload, batchTitle = '') {
+  if (activeDownloadAbort) {
+    showToast('Masih ada unduhan audio yang sedang berjalan.');
+    return;
+  }
+  const qari = getSelectedQari();
+  activeDownloadAbort = new AbortController();
+  const signal = activeDownloadAbort.signal;
+  if (els.offlineDownloadProgress) els.offlineDownloadProgress.hidden = false;
+  if (els.btnDownloadJuz30) els.btnDownloadJuz30.disabled = true;
+
+  const totalAllVerses = surahsToDownload.reduce((sum, s) => sum + (Number(s.verses_count) || 0), 0);
+  let finishedBeforeCurrent = 0;
+
+  try {
+    for (const s of surahsToDownload) {
+      if (signal.aborted) break;
+      const vCount = Number(s.verses_count) || 0;
+      await downloadSurahAudio({
+        surahId: s.id,
+        verseCount: vCount,
+        qariId: qari.id,
+        signal,
+        onProgress: ({ completed }) => {
+          const overallDone = finishedBeforeCurrent + completed;
+          const pct = totalAllVerses > 0 ? Math.min(100, Math.round((overallDone / totalAllVerses) * 100)) : 0;
+          if (els.offlineDlLabel) {
+            const prefix = batchTitle ? `${batchTitle} · ` : '';
+            els.offlineDlLabel.textContent = `⬇️ ${prefix}${s.name_simple} (${overallDone}/${totalAllVerses} ayat · ${pct}%)`;
+          }
+          if (els.offlineDlFill) els.offlineDlFill.style.width = `${pct}%`;
+        },
+      });
+      finishedBeforeCurrent += vCount;
+    }
+    showToast(`✅ Audio ${batchTitle || surahsToDownload[0]?.name_simple || ''} siap diputar offline!`);
+  } catch (err) {
+    if (err?.name === 'AbortError') {
+      showToast('Unduhan dihentikan. Ayat yang sudah terunduh tetap tersimpan.');
+    } else {
+      showToast(err?.message || 'Gagal mengunduh audio. Periksa koneksi internet Anda.');
+    }
+  } finally {
+    activeDownloadAbort = null;
+    if (els.offlineDownloadProgress) els.offlineDownloadProgress.hidden = true;
+    if (els.offlineDlFill) els.offlineDlFill.style.width = '0%';
+    if (els.btnDownloadJuz30) els.btnDownloadJuz30.disabled = false;
+    renderOfflineAudioPanel();
+    renderSurahGrid(els.surahSearchInput?.value || '');
+    els.bacaBoard?._refreshOfflineBadge?.();
+  }
+}
+
+function renderOfflineAudioPanel() {
+  if (!els.offlineSurahList) return;
+  const qari = getSelectedQari();
+  const summary = getAudioCacheSummary(qari.id);
+  if (els.offlineActiveQariLabel) {
+    els.offlineActiveQariLabel.textContent = `🎙️ Qori Aktif: ${qari.name}`;
+  }
+  if (els.offlineAudioStats) {
+    els.offlineAudioStats.textContent = `Tersimpan offline: ${summary.surahCount} surah · ${summary.totalVerses} ayat (${formatMb(summary.totalBytes)})`;
+  }
+
+  const rawQuery = (els.offlineSurahSearch?.value || '').trim();
+  const norm = normalizeSurahQuery(rawQuery);
+  const filtered = state.surahs.filter((s) => {
+    if (!norm) return true;
+    const aliasNorm = normalizeSurahQuery(SURAH_ALIASES[s.id] || '');
+    return (
+      normalizeSurahQuery(s.name_simple).includes(norm) ||
+      normalizeSurahQuery(s.name_indonesian).includes(norm) ||
+      aliasNorm.includes(norm) ||
+      String(s.id) === norm
+    );
+  });
+
+  els.offlineSurahList.replaceChildren();
+  for (const s of filtered) {
+    const st = getSurahAudioCacheStatus(s.id, s.verses_count, qari.id);
+    const row = document.createElement('div');
+    row.className = `qari-item${st.isComplete ? ' active' : ''}`;
+
+    const info = document.createElement('div');
+    info.className = 'qari-info';
+    const title = document.createElement('strong');
+    title.textContent = `${s.id}. ${s.name_simple} (${s.name_arabic})`;
+    const desc = document.createElement('span');
+    desc.textContent = st.isComplete
+      ? `✅ Tersimpan offline · ${s.verses_count} ayat (${formatMb(st.bytes)})`
+      : st.isPartial
+        ? `⏳ Sebagian tersimpan (${st.cachedCount}/${s.verses_count} ayat)`
+        : `Belum diunduh · ${s.verses_count} ayat`;
+    info.appendChild(title);
+    info.appendChild(desc);
+
+    const actions = document.createElement('div');
+    actions.className = 'qari-actions';
+
+    if (!st.isComplete) {
+      const dlBtn = document.createElement('button');
+      dlBtn.type = 'button';
+      dlBtn.className = 'btn-primary-pill';
+      dlBtn.textContent = st.isPartial ? '🔄 Lanjutkan' : '⬇️ Unduh';
+      dlBtn.disabled = Boolean(activeDownloadAbort);
+      dlBtn.addEventListener('click', () => startSurahBatchDownload([s]));
+      actions.appendChild(dlBtn);
+    }
+    if (st.cachedCount > 0) {
+      const delBtn = document.createElement('button');
+      delBtn.type = 'button';
+      delBtn.className = 'btn-ghost-pill';
+      delBtn.textContent = '🗑️ Hapus';
+      delBtn.disabled = Boolean(activeDownloadAbort);
+      delBtn.addEventListener('click', async () => {
+        await deleteSurahAudio(s.id, s.verses_count, qari.id);
+        renderOfflineAudioPanel();
+        renderSurahGrid(els.surahSearchInput?.value || '');
+        els.bacaBoard?._refreshOfflineBadge?.();
+        showToast(`Cache audio ${s.name_simple} dihapus.`);
+      });
+      actions.appendChild(delBtn);
+    }
+
+    row.appendChild(info);
+    row.appendChild(actions);
+    els.offlineSurahList.appendChild(row);
+  }
+}
+
 function renderQariDialog() {
   if (!els.qariList) return;
   const active = getSelectedQari();
@@ -2014,6 +2210,7 @@ function renderQariDialog() {
     testBtn.textContent = '▶ Tes Suara';
     testBtn.dataset.playingLabel = '⏹ Stop';
     testBtn.addEventListener('click', () => {
+      qariVoiceTestActive = true;
       toggleVerseAudio(buildVerseAudioUrl(1, 1, q.id), testBtn, q.id);
     });
 
@@ -2023,8 +2220,11 @@ function renderQariDialog() {
     pickBtn.textContent = isActive ? '✓ Sedang Dipakai' : 'Pilih Qori';
     pickBtn.addEventListener('click', () => {
       stopVerseAudio();
+      qariVoiceTestActive = false;
       const chosen = setSelectedQari(q.id);
       syncQariUI();
+      renderSurahGrid(els.surahSearchInput?.value || '');
+      els.bacaBoard?._refreshOfflineBadge?.();
       els.qariDialog.close();
       showToast(`🎙️ Qori dipilih: ${chosen.name}`);
     });
@@ -2039,12 +2239,44 @@ function renderQariDialog() {
 }
 
 els.qariSearchInput?.addEventListener('input', renderQariDialog);
+els.offlineSurahSearch?.addEventListener('input', renderOfflineAudioPanel);
+els.tabQariList?.addEventListener('click', () => setQariDialogTab('list'));
+els.tabQariOffline?.addEventListener('click', () => setQariDialogTab('offline'));
+els.btnCancelAudioDownload?.addEventListener('click', () => activeDownloadAbort?.abort());
+els.btnDownloadJuz30?.addEventListener('click', () => {
+  const juz30Surahs = state.surahs.filter((s) => s.id >= 78 && s.id <= 114);
+  startSurahBatchDownload(juz30Surahs, 'Juz 30');
+});
+els.btnClearAudioCache?.addEventListener('click', async () => {
+  if (activeDownloadAbort) {
+    showToast('Batalkan unduhan berjalan sebelum menghapus semua cache.');
+    return;
+  }
+  await clearAllAudioCache();
+  renderOfflineAudioPanel();
+  renderSurahGrid(els.surahSearchInput?.value || '');
+  els.bacaBoard?._refreshOfflineBadge?.();
+  showToast('Seluruh cache audio offline berhasil dihapus.');
+});
 
-function openQariDialog() {
-  stopVerseAudio();
+function openQariDialog(opts = {}) {
+  const initialTab = opts?.tab === 'offline' ? 'offline' : 'list';
+  qariVoiceTestActive = false;
+  if (initialTab === 'list') {
+    stopVerseAudio();
+  }
   if (els.qariSearchInput) els.qariSearchInput.value = '';
+  if (els.offlineSurahSearch) {
+    els.offlineSurahSearch.value = typeof opts?.offlineQuery === 'string' ? opts.offlineQuery : '';
+  }
   renderQariDialog();
+  setQariDialogTab(initialTab);
   openModalSafe(els.qariDialog);
+  syncAudioCacheFromStorage().then(() => {
+    if (els.qariDialog?.open && activeQariTab === 'offline') {
+      renderOfflineAudioPanel();
+    }
+  });
 }
 
 // Sinkronkan tampilan tombol PLAY & STOP di layar belajar
@@ -2233,12 +2465,70 @@ els.tabJuzPojok?.addEventListener('click', () => {
     updateUrlHash(`#juz/${state.activeJuz}/${state.mode}/${state.level}/pojok`, { push: false });
   }
 });
-els.btnQariHome?.addEventListener('click', openQariDialog);
-els.btnQariPicker?.addEventListener('click', openQariDialog);
+const REPEAT_LABELS = {
+  off: '🔁 1×',
+  'verse-3': '🔁 3×/Ayat',
+  'verse-5': '🔁 5×/Ayat',
+  'verse-inf': '🔂 Ulang Ayat',
+  page: '🔁 Ulang Hal',
+};
+
+onPlaylistStateChange((snap) => {
+  if (!els.murottalPlayerBar) return;
+  const shouldShow = snap.status !== 'idle' && !els.viewGame.hidden;
+  els.murottalPlayerBar.hidden = !shouldShow;
+  if (!shouldShow) return;
+
+  if (els.mpTrackTitle) {
+    els.mpTrackTitle.textContent = `📖 ${snap.surahName} : Ayat ${snap.verseNumber}`;
+  }
+  if (els.mpTrackSub) {
+    const srcTag = snap.fromCache ? '✅ Offline' : '🌐 Streaming';
+    const repTag =
+      snap.repeatIteration > 1 ? ` · Ulang ke-${snap.repeatIteration}` : '';
+    els.mpTrackSub.textContent = `🎙️ ${snap.qariName} · ${srcTag}${repTag}`;
+  }
+  if (els.mpTrackCount) {
+    els.mpTrackCount.textContent = `${snap.index + 1} / ${snap.total}`;
+  }
+  if (els.mpPlayPause) {
+    els.mpPlayPause.textContent = snap.status === 'playing' ? '⏸ Jeda' : '▶ Lanjut';
+  }
+  if (els.mpRepeat) {
+    els.mpRepeat.textContent = REPEAT_LABELS[snap.repeatMode] || '🔁 1×';
+    els.mpRepeat.classList.toggle('active', snap.repeatMode !== 'off');
+  }
+  if (els.mpSpeed) {
+    els.mpSpeed.textContent = `⚡ ${snap.playbackRate}×`;
+    els.mpSpeed.classList.toggle('active', snap.playbackRate !== 1);
+  }
+  if (els.mpPrev) {
+    els.mpPrev.disabled = snap.index <= 0;
+  }
+});
+
+onAudioPlaybackNotice((msg) => showToast(msg));
+
+els.mpPlayPause?.addEventListener('click', () => togglePlaylistPlayPause());
+els.mpPrev?.addEventListener('click', () => prevPlaylistVerse());
+els.mpNext?.addEventListener('click', () => nextPlaylistVerse());
+els.mpStop?.addEventListener('click', () => stopVerseAudio());
+els.mpRepeat?.addEventListener('click', () => cyclePlaylistRepeatMode());
+els.mpSpeed?.addEventListener('click', () => cycleAudioPlaybackRate());
+els.mpDownload?.addEventListener('click', () => openQariDialog({ tab: 'offline' }));
+
+els.btnQariHome?.addEventListener('click', () => openQariDialog({ tab: 'list' }));
+els.btnQariPicker?.addEventListener('click', () => openQariDialog({ tab: 'list' }));
 els.btnBgHome?.addEventListener('click', openBgDialog);
 els.btnBgPicker?.addEventListener('click', openBgDialog);
 els.btnStopAudio?.addEventListener('click', () => stopVerseAudio());
-els.qariDialog?.addEventListener('close', () => stopVerseAudio());
+els.qariDialog?.addEventListener('close', () => {
+  if (qariVoiceTestActive) {
+    stopVerseAudio();
+    qariVoiceTestActive = false;
+  }
+  els.bacaBoard?._refreshOfflineBadge?.();
+});
 
 els.brandLockup?.addEventListener('click', (e) => {
   e.preventDefault();

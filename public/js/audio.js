@@ -1,5 +1,12 @@
 const QARI_STORAGE_KEY = 'mushaf_cerdas_qari';
 const LAST_AUDIO_PREFIX = 'mushaf_cerdas_last_audio_';
+const AUDIO_CACHE_NAME = 'mushaf-cerdas-audio-v1';
+const AUDIO_INDEX_KEY = 'mushaf_cerdas_audio_index_v1';
+const AUDIO_RATE_KEY = 'mushaf_cerdas_audio_rate_v1';
+const AUDIO_REPEAT_KEY = 'mushaf_cerdas_audio_repeat_v1';
+
+const REPEAT_MODES = ['off', 'verse-3', 'verse-5', 'verse-inf', 'page'];
+const PLAYBACK_RATES = [1, 1.25, 0.75];
 
 export function getLastPlayedAudio(profileId = 1) {
   try {
@@ -309,6 +316,8 @@ const QARI_MAP = new Map(QARI_LIST.map((q) => [q.id, q]));
 let selectedQariId = localStorage.getItem(QARI_STORAGE_KEY) || 'alafasy';
 if (!QARI_MAP.has(selectedQariId)) selectedQariId = 'alafasy';
 
+const folderToQariId = new Map(QARI_LIST.map((q) => [q.folder, q.id]));
+
 let audioCtx = null;
 let soundEnabled = true;
 let voiceGender = 'laki'; // 'laki' | 'perempuan'
@@ -323,8 +332,151 @@ let speechPollTimer = null;
 let playbackEpoch = 0;
 let audioUnlocked = false;
 let isPlayingNow = false;
+let activeBlobUrl = null;
+let playbackRate = Number(localStorage.getItem(AUDIO_RATE_KEY)) || 1;
+if (!PLAYBACK_RATES.includes(playbackRate)) playbackRate = 1;
+let playlistRepeatMode = localStorage.getItem(AUDIO_REPEAT_KEY) || 'off';
+if (!REPEAT_MODES.includes(playlistRepeatMode)) playlistRepeatMode = 'off';
+
 const activeOscs = new Set();
 const playbackListeners = new Set();
+const playlistListeners = new Set();
+const audioNoticeListeners = new Set();
+const bgCacheInFlight = new Set();
+
+const playlistState = {
+  status: 'idle', // 'idle' | 'playing' | 'paused'
+  verses: [],
+  currentIndex: 0,
+  repeatIteration: 1,
+  fromCache: false,
+  buttonEl: null,
+  onVerseChange: null,
+};
+
+function loadAudioCacheIndex() {
+  try {
+    const raw = localStorage.getItem(AUDIO_INDEX_KEY);
+    const parsed = raw ? JSON.parse(raw) : null;
+    if (parsed && typeof parsed === 'object' && parsed.qaris) return parsed;
+  } catch {
+    // ignore malformed index
+  }
+  return { qaris: {} };
+}
+
+function saveAudioCacheIndex(index) {
+  try {
+    localStorage.setItem(AUDIO_INDEX_KEY, JSON.stringify(index));
+  } catch {
+    // ignore storage quota error
+  }
+}
+
+function recordCachedVerse(qariId, surahId, verseNum, byteSize = 0) {
+  if (!qariId || !surahId || !verseNum) return;
+  const idx = loadAudioCacheIndex();
+  if (!idx.qaris[qariId]) idx.qaris[qariId] = {};
+  const key = String(surahId);
+  if (!idx.qaris[qariId][key]) idx.qaris[qariId][key] = { verses: [], bytes: 0 };
+  const entry = idx.qaris[qariId][key];
+  if (!entry.verses.includes(verseNum)) {
+    entry.verses.push(verseNum);
+    entry.verses.sort((a, b) => a - b);
+    if (byteSize > 0) entry.bytes = (entry.bytes || 0) + byteSize;
+    saveAudioCacheIndex(idx);
+  } else if (byteSize > 0 && !entry.bytes) {
+    entry.bytes = byteSize;
+    saveAudioCacheIndex(idx);
+  }
+}
+
+function removeCachedSurahFromIndex(qariId, surahId) {
+  const idx = loadAudioCacheIndex();
+  if (idx.qaris[qariId]) {
+    delete idx.qaris[qariId][String(surahId)];
+    saveAudioCacheIndex(idx);
+  }
+}
+
+function emitAudioNotice(message) {
+  for (const listener of audioNoticeListeners) {
+    try {
+      listener(message);
+    } catch {
+      // ignore listener error
+    }
+  }
+}
+
+export function onAudioPlaybackNotice(listener) {
+  if (typeof listener !== 'function') return () => {};
+  audioNoticeListeners.add(listener);
+  return () => audioNoticeListeners.delete(listener);
+}
+
+function getPlaylistSnapshot() {
+  const v = playlistState.verses[playlistState.currentIndex] || null;
+  const qari = getSelectedQari();
+  return {
+    status: playlistState.status,
+    verseKey: v ? v.verse_key : null,
+    surahName: v ? v.surah_name : '',
+    verseNumber: v ? v.verse_number : 0,
+    chapterId: v ? v.chapter_id : 0,
+    index: playlistState.currentIndex,
+    total: playlistState.verses.length,
+    repeatMode: playlistRepeatMode,
+    repeatIteration: playlistState.repeatIteration,
+    playbackRate,
+    qariName: qari.shortName,
+    fromCache: playlistState.fromCache,
+  };
+}
+
+function notifyPlaylistState() {
+  const snap = getPlaylistSnapshot();
+  for (const listener of playlistListeners) {
+    try {
+      listener(snap);
+    } catch {
+      // ignore listener error
+    }
+  }
+}
+
+export function onPlaylistStateChange(listener) {
+  if (typeof listener !== 'function') return () => {};
+  playlistListeners.add(listener);
+  listener(getPlaylistSnapshot());
+  return () => playlistListeners.delete(listener);
+}
+
+export function getAudioPlaybackRate() {
+  return playbackRate;
+}
+
+export function getPlaylistRepeatMode() {
+  return playlistRepeatMode;
+}
+
+export function cycleAudioPlaybackRate() {
+  const idx = PLAYBACK_RATES.indexOf(playbackRate);
+  playbackRate = PLAYBACK_RATES[(idx + 1) % PLAYBACK_RATES.length];
+  localStorage.setItem(AUDIO_RATE_KEY, String(playbackRate));
+  if (sharedAudio) sharedAudio.playbackRate = playbackRate;
+  notifyPlaylistState();
+  return playbackRate;
+}
+
+export function cyclePlaylistRepeatMode() {
+  const idx = REPEAT_MODES.indexOf(playlistRepeatMode);
+  playlistRepeatMode = REPEAT_MODES[(idx + 1) % REPEAT_MODES.length];
+  localStorage.setItem(AUDIO_REPEAT_KEY, playlistRepeatMode);
+  playlistState.repeatIteration = 1;
+  notifyPlaylistState();
+  return playlistRepeatMode;
+}
 
 function notifyPlaybackState(playing) {
   isPlayingNow = Boolean(playing);
@@ -450,16 +602,234 @@ function buildAudioFallbacks(url, overrideQariId = null) {
     if (qari.id === 'alafasy') {
       return [
         `https://everyayah.com/data/${qari.folder}/${file}`,
-        url,
+        `https://mirrors.quranicaudio.com/everyayah/${qari.folder}/${file}`,
+        `https://verses.quran.com/Alafasy/mp3/${file}`,
         `https://audio.qurancdn.com/Alafasy/mp3/${file}`,
       ];
     }
     return [
       `https://everyayah.com/data/${qari.folder}/${file}`,
+      `https://mirrors.quranicaudio.com/everyayah/${qari.folder}/${file}`,
       `https://verses.quran.com/Alafasy/mp3/${file}`,
     ];
   }
   return [url];
+}
+
+function buildSameQariCandidates(qariFolder, file) {
+  const list = [
+    `https://everyayah.com/data/${qariFolder}/${file}`,
+    `https://mirrors.quranicaudio.com/everyayah/${qariFolder}/${file}`,
+  ];
+  if (qariFolder === 'Alafasy_128kbps') {
+    list.push(
+      `https://verses.quran.com/Alafasy/mp3/${file}`,
+      `https://audio.qurancdn.com/Alafasy/mp3/${file}`
+    );
+  }
+  return list;
+}
+
+function parseSurahVerseFromFile(file) {
+  const m = String(file || '').match(/^(\d{3})(\d{3})\.mp3$/);
+  if (!m) return null;
+  return { surahId: Number(m[1]), verseNum: Number(m[2]) };
+}
+
+function revokeActiveBlobUrl() {
+  if (activeBlobUrl) {
+    try {
+      URL.revokeObjectURL(activeBlobUrl);
+    } catch {
+      // ignore revoke error
+    }
+    activeBlobUrl = null;
+  }
+}
+
+async function cacheVerseInBackground(fetchUrl, cacheKeyUrl, qariId, surahId, verseNum) {
+  if (!('caches' in window) || !fetchUrl || !cacheKeyUrl) return;
+  if (bgCacheInFlight.has(cacheKeyUrl)) return;
+  bgCacheInFlight.add(cacheKeyUrl);
+  try {
+    const cache = await caches.open(AUDIO_CACHE_NAME);
+    const existing = await cache.match(cacheKeyUrl);
+    if (existing) {
+      recordCachedVerse(qariId, surahId, verseNum);
+      return;
+    }
+    const res = await fetch(fetchUrl, { mode: 'cors' });
+    if (!res.ok) return;
+    const blob = await res.blob();
+    if (!blob || blob.size < 512) return;
+    await cache.put(
+      cacheKeyUrl,
+      new Response(blob, {
+        status: 200,
+        headers: { 'Content-Type': 'audio/mpeg' },
+      })
+    );
+    recordCachedVerse(qariId, surahId, verseNum, blob.size);
+  } catch {
+    // ignore background caching failures
+  } finally {
+    bgCacheInFlight.delete(cacheKeyUrl);
+  }
+}
+
+export function getSurahAudioCacheStatus(surahId, verseCount, qariId = selectedQariId) {
+  const idx = loadAudioCacheIndex();
+  const entry = idx.qaris?.[qariId]?.[String(surahId)];
+  const cachedCount = entry?.verses?.length || 0;
+  const total = Number(verseCount) || 0;
+  return {
+    cachedCount,
+    total,
+    bytes: entry?.bytes || cachedCount * 42000,
+    isComplete: total > 0 && cachedCount >= total,
+    isPartial: cachedCount > 0 && cachedCount < total,
+  };
+}
+
+export function getAudioCacheSummary(qariId = selectedQariId) {
+  const idx = loadAudioCacheIndex();
+  const qMap = idx.qaris?.[qariId] || {};
+  let surahCount = 0;
+  let totalVerses = 0;
+  let totalBytes = 0;
+  for (const entry of Object.values(qMap)) {
+    const count = entry?.verses?.length || 0;
+    if (count > 0) {
+      surahCount++;
+      totalVerses += count;
+      totalBytes += entry.bytes || count * 42000;
+    }
+  }
+  return { surahCount, totalVerses, totalBytes };
+}
+
+export async function syncAudioCacheFromStorage() {
+  if (!('caches' in window)) return;
+  try {
+    const cache = await caches.open(AUDIO_CACHE_NAME);
+    const keys = await cache.keys();
+    const rebuilt = { qaris: {} };
+    for (const req of keys) {
+      const m = req.url.match(/\/everyayah\.com\/data\/([^/]+)\/(\d{6}\.mp3)$/) ||
+        req.url.match(/\/data\/([^/]+)\/(\d{6}\.mp3)$/);
+      if (!m) continue;
+      const qariId = folderToQariId.get(m[1]);
+      const parsed = parseSurahVerseFromFile(m[2]);
+      if (!qariId || !parsed) continue;
+      if (!rebuilt.qaris[qariId]) rebuilt.qaris[qariId] = {};
+      const sk = String(parsed.surahId);
+      if (!rebuilt.qaris[qariId][sk]) rebuilt.qaris[qariId][sk] = { verses: [], bytes: 0 };
+      const entry = rebuilt.qaris[qariId][sk];
+      if (!entry.verses.includes(parsed.verseNum)) entry.verses.push(parsed.verseNum);
+    }
+    const prev = loadAudioCacheIndex();
+    for (const [qid, surahs] of Object.entries(rebuilt.qaris)) {
+      for (const [sk, entry] of Object.entries(surahs)) {
+        entry.verses.sort((a, b) => a - b);
+        entry.bytes = prev.qaris?.[qid]?.[sk]?.bytes || entry.verses.length * 42000;
+      }
+    }
+    saveAudioCacheIndex(rebuilt);
+  } catch {
+    // ignore Cache API errors
+  }
+}
+
+export async function downloadSurahAudio({
+  surahId,
+  verseCount,
+  qariId = selectedQariId,
+  onProgress,
+  signal,
+}) {
+  if (!('caches' in window)) {
+    throw new Error('Browser perangkat tidak mendukung penyimpanan audio offline.');
+  }
+  const qari = QARI_MAP.get(qariId) || QARI_LIST[0];
+  const total = Number(verseCount) || 0;
+  if (!total) return { downloaded: 0, total: 0, bytes: 0 };
+
+  const cache = await caches.open(AUDIO_CACHE_NAME);
+  let completed = 0;
+  let downloadedBytes = 0;
+  const verseNums = Array.from({ length: total }, (_, i) => i + 1);
+  let cursor = 0;
+  const CONCURRENCY = 3;
+
+  const worker = async () => {
+    while (cursor < verseNums.length) {
+      if (signal?.aborted) throw new DOMException('Unduhan dibatalkan', 'AbortError');
+      const verseNum = verseNums[cursor++];
+      const file = `${String(surahId).padStart(3, '0')}${String(verseNum).padStart(3, '0')}.mp3`;
+      const cacheKeyUrl = `https://everyayah.com/data/${qari.folder}/${file}`;
+
+      const existing = await cache.match(cacheKeyUrl);
+      if (existing) {
+        recordCachedVerse(qari.id, surahId, verseNum);
+        completed++;
+        onProgress?.({ completed, total, bytes: downloadedBytes });
+        continue;
+      }
+
+      let saved = false;
+      for (const url of buildSameQariCandidates(qari.folder, file)) {
+        if (signal?.aborted) throw new DOMException('Unduhan dibatalkan', 'AbortError');
+        try {
+          const res = await fetch(url, { mode: 'cors', signal });
+          if (!res.ok) continue;
+          const blob = await res.blob();
+          if (!blob || blob.size < 512) continue;
+          await cache.put(
+            cacheKeyUrl,
+            new Response(blob, {
+              status: 200,
+              headers: { 'Content-Type': 'audio/mpeg' },
+            })
+          );
+          downloadedBytes += blob.size;
+          recordCachedVerse(qari.id, surahId, verseNum, blob.size);
+          saved = true;
+          break;
+        } catch (err) {
+          if (err?.name === 'AbortError') throw err;
+        }
+      }
+
+      if (!saved) {
+        throw new Error(`Gagal mengunduh ayat ${verseNum}. Pastikan koneksi internet stabil.`);
+      }
+      completed++;
+      onProgress?.({ completed, total, bytes: downloadedBytes });
+    }
+  };
+
+  await Promise.all(Array.from({ length: Math.min(CONCURRENCY, total) }, () => worker()));
+  return { downloaded: completed, total, bytes: downloadedBytes };
+}
+
+export async function deleteSurahAudio(surahId, verseCount, qariId = selectedQariId) {
+  const qari = QARI_MAP.get(qariId) || QARI_LIST[0];
+  if ('caches' in window) {
+    const cache = await caches.open(AUDIO_CACHE_NAME);
+    const total = Number(verseCount) || 286;
+    for (let v = 1; v <= total; v++) {
+      const file = `${String(surahId).padStart(3, '0')}${String(v).padStart(3, '0')}.mp3`;
+      await cache.delete(`https://everyayah.com/data/${qari.folder}/${file}`);
+    }
+  }
+  removeCachedSurahFromIndex(qari.id, surahId);
+}
+
+export async function clearAllAudioCache() {
+  if ('caches' in window) {
+    await caches.delete(AUDIO_CACHE_NAME);
+  }
+  saveAudioCacheIndex({ qaris: {} });
 }
 
 export function setSoundEnabled(enabled) {
@@ -594,9 +964,23 @@ export function stopVerseAudio({ keepSfx = false } = {}) {
       // ignore pause error
     }
   }
+  revokeActiveBlobUrl();
   if (activeAudioBtn) {
     setButtonPlayingUI(activeAudioBtn, false);
     activeAudioBtn = null;
+  }
+  const hadPlaylist = playlistState.status !== 'idle';
+  const prevCb = playlistState.onVerseChange;
+  playlistState.status = 'idle';
+  playlistState.verses = [];
+  playlistState.currentIndex = 0;
+  playlistState.repeatIteration = 1;
+  playlistState.fromCache = false;
+  playlistState.buttonEl = null;
+  playlistState.onVerseChange = null;
+  if (hadPlaylist) {
+    prevCb?.(null);
+    notifyPlaylistState();
   }
   notifyPlaybackState(false);
   if (onStopCallback) {
@@ -606,25 +990,90 @@ export function stopVerseAudio({ keepSfx = false } = {}) {
   }
 }
 
-function startAudioFile(url, epoch, onEndedCb, onFailCb, overrideQariId = null) {
+async function startAudioFile(
+  url,
+  epoch,
+  onEndedCb,
+  onFailCb,
+  overrideQariId = null,
+  onSourceMeta = null
+) {
   if (!soundEnabled || !url || epoch !== playbackEpoch) return;
   const ctx = getCtx();
   if (ctx && ctx.state === 'suspended') {
     ctx.resume().catch(() => {});
   }
-  const candidates = buildAudioFallbacks(url, overrideQariId);
-  let attemptIdx = 0;
+  const qari = QARI_MAP.get(overrideQariId || selectedQariId) || QARI_LIST[0];
+  const fileMatch = url.match(/\/(\d{6}\.mp3)$/);
+  const file = fileMatch ? fileMatch[1] : null;
+  const parsedSv = file ? parseSurahVerseFromFile(file) : null;
+  const canonicalCacheUrl = file ? `https://everyayah.com/data/${qari.folder}/${file}` : null;
+
   const el = getSharedAudio();
   setupAudioBoost(el);
   el.volume = 1.0;
+  el.playbackRate = playbackRate;
+  revokeActiveBlobUrl();
+
+  // 1. Cek Cache Offline terlebih dahulu
+  if ('caches' in window && canonicalCacheUrl) {
+    try {
+      const cache = await caches.open(AUDIO_CACHE_NAME);
+      const cachedRes = await cache.match(canonicalCacheUrl);
+      if (epoch !== playbackEpoch) return;
+      if (cachedRes) {
+        const blob = await cachedRes.blob();
+        if (epoch !== playbackEpoch) return;
+        if (blob && blob.size > 512) {
+          if (parsedSv) recordCachedVerse(qari.id, parsedSv.surahId, parsedSv.verseNum, blob.size);
+          activeBlobUrl = URL.createObjectURL(blob);
+          onSourceMeta?.(true);
+          el.onended = () => {
+            if (epoch !== playbackEpoch) return;
+            onEndedCb?.();
+          };
+          el.onerror = () => {
+            if (epoch !== playbackEpoch) return;
+            revokeActiveBlobUrl();
+            onFailCb?.();
+          };
+          el.src = activeBlobUrl;
+          el.playbackRate = playbackRate;
+          const p = el.play();
+          if (p && typeof p.catch === 'function') {
+            p.catch(() => {
+              if (epoch === playbackEpoch) onFailCb?.();
+            });
+          }
+          return;
+        }
+      }
+    } catch {
+      // lanjut ke streaming bila Cache API gagal dibaca
+    }
+  }
+
+  // 2. Jika offline dan ayat belum terunduh, beri notifikasi ramah tanpa hang
+  if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+    emitAudioNotice(
+      'Audio ayat ini belum tersimpan offline. Hubungkan internet atau unduh Surah di menu Kelola Audio Offline.'
+    );
+    onFailCb?.();
+    return;
+  }
+
+  const candidates = buildAudioFallbacks(url, overrideQariId);
+  let attemptIdx = 0;
 
   const tryNext = () => {
     if (epoch !== playbackEpoch) return;
     if (attemptIdx >= candidates.length) {
+      emitAudioNotice('Gagal memuat audio murottal. Periksa koneksi internet Anda.');
       onFailCb?.();
       return;
     }
     const nextUrl = candidates[attemptIdx++];
+    onSourceMeta?.(false);
     el.onended = () => {
       if (epoch !== playbackEpoch) return;
       onEndedCb?.();
@@ -634,11 +1083,19 @@ function startAudioFile(url, epoch, onEndedCb, onFailCb, overrideQariId = null) 
       tryNext();
     };
     el.src = nextUrl;
+    el.playbackRate = playbackRate;
     const playPromise = el.play();
-    if (playPromise && typeof playPromise.catch === 'function') {
-      playPromise.catch(() => {
+    const triggerBgCache = () => {
+      if (canonicalCacheUrl && parsedSv && nextUrl.includes(`/${qari.folder}/`)) {
+        cacheVerseInBackground(nextUrl, canonicalCacheUrl, qari.id, parsedSv.surahId, parsedSv.verseNum);
+      }
+    };
+    if (playPromise && typeof playPromise.then === 'function') {
+      playPromise.then(triggerBgCache).catch(() => {
         if (epoch === playbackEpoch) tryNext();
       });
+    } else {
+      triggerBgCache();
     }
   };
 
@@ -859,50 +1316,156 @@ export function toggleVerseAudio(url, buttonEl, overrideQariId = null) {
   );
 }
 
-// Auto-next playlist playback with active verse highlight callback
-export function toggleVersePlaylist(verses, startIndex = 0, buttonEl, onVerseChange) {
-  unlockAudioSession();
-  if (!Array.isArray(verses) || verses.length === 0) return;
-
-  const el = getSharedAudio();
-  if (activeAudioBtn === buttonEl && !el.paused) {
+function playCurrentPlaylistVerse() {
+  const { verses, currentIndex, onVerseChange } = playlistState;
+  if (
+    playlistState.status !== 'playing' ||
+    !Array.isArray(verses) ||
+    currentIndex < 0 ||
+    currentIndex >= verses.length
+  ) {
     stopVerseAudio();
     return;
   }
 
-  stopVerseAudio();
-  const myEpoch = playbackEpoch;
-  let current = Math.max(0, Math.min(startIndex, verses.length - 1));
-  let cancelled = false;
+  const myEpoch = ++playbackEpoch;
+  const verse = verses[currentIndex];
+  onVerseChange?.(verse.verse_key);
+  notifyPlaybackState(true);
+  notifyPlaylistState();
 
-  onStopCallback = () => {
-    cancelled = true;
-    onVerseChange?.(null);
-  };
+  startAudioFile(
+    verse.audio_url,
+    myEpoch,
+    () => {
+      if (myEpoch !== playbackEpoch || playlistState.status !== 'playing') return;
+      const targetRepeats =
+        playlistRepeatMode === 'verse-3'
+          ? 3
+          : playlistRepeatMode === 'verse-5'
+            ? 5
+            : playlistRepeatMode === 'verse-inf'
+              ? Infinity
+              : 1;
+
+      if (playlistState.repeatIteration < targetRepeats) {
+        playlistState.repeatIteration++;
+        playCurrentPlaylistVerse();
+        return;
+      }
+
+      playlistState.repeatIteration = 1;
+      if (playlistState.currentIndex + 1 < playlistState.verses.length) {
+        playlistState.currentIndex++;
+        playCurrentPlaylistVerse();
+      } else if (playlistRepeatMode === 'page' && playlistState.verses.length > 0) {
+        playlistState.currentIndex = 0;
+        playCurrentPlaylistVerse();
+      } else {
+        stopVerseAudio();
+      }
+    },
+    () => {
+      if (myEpoch === playbackEpoch) stopVerseAudio();
+    },
+    null,
+    (fromCache) => {
+      if (myEpoch !== playbackEpoch) return;
+      playlistState.fromCache = Boolean(fromCache);
+      notifyPlaylistState();
+    }
+  );
+}
+
+export function pauseVerseAudio() {
+  if (playlistState.status !== 'playing' || !sharedAudio) return;
+  try {
+    sharedAudio.pause();
+  } catch {
+    // ignore pause error
+  }
+  playlistState.status = 'paused';
+  setButtonPlayingUI(activeAudioBtn, false);
+  notifyPlaybackState(false);
+  notifyPlaylistState();
+}
+
+export function resumeVerseAudio() {
+  if (playlistState.status !== 'paused' || !sharedAudio) return;
+  unlockAudioSession();
+  playlistState.status = 'playing';
+  setButtonPlayingUI(activeAudioBtn, true);
+  notifyPlaybackState(true);
+  notifyPlaylistState();
+  const p = sharedAudio.play();
+  if (p && typeof p.catch === 'function') {
+    p.catch(() => playCurrentPlaylistVerse());
+  }
+}
+
+export function togglePlaylistPlayPause() {
+  if (playlistState.status === 'playing') {
+    pauseVerseAudio();
+  } else if (playlistState.status === 'paused') {
+    resumeVerseAudio();
+  }
+}
+
+export function prevPlaylistVerse() {
+  if (playlistState.status === 'idle' || playlistState.verses.length === 0) return;
+  playlistState.currentIndex = Math.max(0, playlistState.currentIndex - 1);
+  playlistState.repeatIteration = 1;
+  playlistState.status = 'playing';
+  setButtonPlayingUI(activeAudioBtn, true);
+  playCurrentPlaylistVerse();
+}
+
+export function nextPlaylistVerse() {
+  if (playlistState.status === 'idle' || playlistState.verses.length === 0) return;
+  if (playlistState.currentIndex + 1 < playlistState.verses.length) {
+    playlistState.currentIndex++;
+  } else if (playlistRepeatMode === 'page') {
+    playlistState.currentIndex = 0;
+  } else {
+    stopVerseAudio();
+    return;
+  }
+  playlistState.repeatIteration = 1;
+  playlistState.status = 'playing';
+  setButtonPlayingUI(activeAudioBtn, true);
+  playCurrentPlaylistVerse();
+}
+
+// Auto-next playlist playback with pause/resume, prev/next, repeat, speed & offline cache support
+export function toggleVersePlaylist(verses, startIndex = 0, buttonEl, onVerseChange) {
+  unlockAudioSession();
+  if (!Array.isArray(verses) || verses.length === 0) return;
+
+  const isSameTrigger =
+    playlistState.status !== 'idle' &&
+    playlistState.verses === verses &&
+    buttonEl &&
+    activeAudioBtn === buttonEl;
+
+  if (isSameTrigger && startIndex === playlistState.currentIndex) {
+    togglePlaylistPlayPause();
+    return;
+  }
+  if (activeAudioBtn === buttonEl && playlistState.status === 'playing' && startIndex === 0) {
+    pauseVerseAudio();
+    return;
+  }
+
+  stopVerseAudio();
+  playlistState.status = 'playing';
+  playlistState.verses = verses;
+  playlistState.currentIndex = Math.max(0, Math.min(startIndex, verses.length - 1));
+  playlistState.repeatIteration = 1;
+  playlistState.fromCache = false;
+  playlistState.buttonEl = buttonEl || null;
+  playlistState.onVerseChange = onVerseChange || null;
 
   activeAudioBtn = buttonEl || null;
   setButtonPlayingUI(activeAudioBtn, true);
-  notifyPlaybackState(true);
-
-  const playNext = () => {
-    if (cancelled || myEpoch !== playbackEpoch || current >= verses.length) {
-      stopVerseAudio();
-      return;
-    }
-    const verse = verses[current];
-    onVerseChange?.(verse.verse_key);
-
-    startAudioFile(
-      verse.audio_url,
-      myEpoch,
-      () => {
-        if (cancelled || myEpoch !== playbackEpoch) return;
-        current++;
-        playNext();
-      },
-      () => stopVerseAudio()
-    );
-  };
-
-  playNext();
+  playCurrentPlaylistVerse();
 }
